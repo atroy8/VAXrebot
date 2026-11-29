@@ -174,6 +174,9 @@ async function capture(chromium, name, size, url, outDir) {
         const day = await page.evaluate(() => window.game.gameState.day);
         if (await page.evaluate(() => window.game.gameState.gameOver)) return;
         await page.getByRole('button', { name: /^Next day/ }).filter({ visible: true }).first().tap({ force: true, timeout: 3000 }).catch(() => {});
+        // Round 61: with red lines still open the first tap only asks; tap again.
+        await wait(300);
+        await page.locator('#next-day.confirming').tap({ force: true, timeout: 1000 }).catch(() => {});
         await page.waitForFunction((d) => window.game.gameState.gameOver || window.game.gameState.day > d, day, { timeout: 20000 }).catch(() => {});
         await wait(3500);
     };
