@@ -116,3 +116,31 @@ html .game-over-actions:has(#next-level:not([hidden])) #try-different-scenario::
     html #game-screen #next-day.next-step::after,
     html .game-over-actions .btn--primary:not([hidden])::after { animation: none; content: none; }
 }
+
+/* Round 61: Next day asks for a second tap while red lines are open
+   (src/ui/next-day-guard.js). Coral like the red lines, two short lines. */
+html #game-screen #next-day.confirming {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    background: linear-gradient(180deg, #e8506a, #b8283f);
+    border-color: #ffd0d8;
+    color: #fff;
+    animation: next-day-confirm-nudge 0.32s ease-out 1;
+    line-height: 1.1;
+}
+html #game-screen #next-day.confirming::after { content: none; }
+html #game-screen #next-day.confirming .confirm-main { font-size: 1em; font-weight: 700; }
+html #game-screen #next-day.confirming .confirm-sub { font-size: 0.72em; font-weight: 600; opacity: 0.92; }
+@keyframes next-day-confirm-nudge {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+    100% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html #game-screen #next-day.confirming { animation: none; }
+}
