@@ -29,6 +29,7 @@ import {
 import { isPowerUp, usePowerUp, getCharges, getFunding, powerUpLockedLine } from './economy.js';
 import { nextStepTarget, markNextStep } from './ui/next-step.js';
 import { shouldSkipToCare, CARE_SKIP_MS } from './ui/care-skip.js';
+import { nextDayTap, movesSignature, NEXT_DAY_CONFIRM_MS } from './ui/next-day-guard.js';
 import './ui/buttons.css';
 import './ui/game-screen.css';
 import './ui/planet-tint.css';
@@ -214,7 +215,7 @@ export class EpidemicSimulator {
 
         document.getElementById('back-to-menu').addEventListener('click', () => this.showScreen('welcome'));
         document.getElementById('start-simulation').addEventListener('click', () => this.startGame());
-        document.getElementById('next-day').addEventListener('click', () => this.nextDay());
+        document.getElementById('next-day').addEventListener('click', () => this.onNextDayTap());
         document.getElementById('hold-advance').addEventListener('click', () => this.autoAdvance.hold());
         // R card (round 16): tap R to learn what today's number means.
         document.getElementById('r-stat')?.addEventListener('click', () => this.toggleRCard());
@@ -390,6 +391,7 @@ export class EpidemicSimulator {
 
     async startGame() {
         if (this.startingGame) return;
+        this.disarmNextDay?.();
         if (!this.view) {
             this.startingGame = true;
             try {
@@ -623,10 +625,65 @@ export class EpidemicSimulator {
             if (hold) hold.hidden = true;
             return;
         }
+        btn.classList.remove('confirming');
         btn.classList.add('counting');
         btn.style.setProperty('--progress', String(progress));
         btn.textContent = `Next day in ${Math.ceil(leftMs / 1000)}`;
         if (hold) hold.hidden = false;
+    }
+
+    // Round 61: the player's tap on Next day. With red lines open and moves
+    // still in hand, the first tap asks for a second one (src/ui/next-day-guard.js).
+    // The game moving the day itself calls nextDay() directly.
+    onNextDayTap() {
+        const state = this.gameState;
+        if (!state || state.gameOver) return;
+        const links = (this.network && this.network.links) || [];
+        const kind = (l) => (this.view && this.view.linkKind ? this.view.linkKind(l) : 'normal');
+        const sig = movesSignature(state);
+        const verdict = nextDayTap({
+            riskLines: links.filter((l) => kind(l) === 'risk').length,
+            actionsLeft: actionsRemaining(state, this.tools, this.difficulty),
+            countdown: !!this.autoAdvance?.isRunning?.(),
+            wrapUp: !!this.wrapUp,
+            armed: this.nextDayArmed,
+            sig,
+            now: Date.now(),
+        });
+        if (verdict.action === 'advance') {
+            this.disarmNextDay();
+            this.nextDay();
+            return;
+        }
+        this.armNextDay(verdict, sig);
+    }
+
+    armNextDay({ label, sub }, sig) {
+        const btn = document.getElementById('next-day');
+        this.nextDayArmed = { at: Date.now(), sig };
+        clearTimeout(this.nextDayArmTimer);
+        this.nextDayArmTimer = setTimeout(() => this.disarmNextDay(), NEXT_DAY_CONFIRM_MS);
+        this.haptics?.play?.('tool');
+        if (!btn) return;
+        btn.classList.add('confirming');
+        btn.textContent = '';
+        const main = document.createElement('span');
+        main.className = 'confirm-main';
+        main.textContent = label;
+        const small = document.createElement('span');
+        small.className = 'confirm-sub';
+        small.textContent = sub;
+        btn.append(main, small);
+    }
+
+    disarmNextDay() {
+        clearTimeout(this.nextDayArmTimer);
+        const was = this.nextDayArmed;
+        this.nextDayArmed = null;
+        const btn = document.getElementById('next-day');
+        if (!was || !btn || !btn.classList.contains('confirming')) return;
+        btn.classList.remove('confirming');
+        if (!btn.classList.contains('counting')) btn.textContent = 'Next day';
     }
 
     // R card: open it (holding any auto-advance countdown so there is time
@@ -641,6 +698,7 @@ export class EpidemicSimulator {
     }
 
     nextDay() {
+        this.disarmNextDay?.();
         if (this.gameState.gameOver) return;
         if (!canAdvanceDay(this.gameState)) {
             showNotification('The game is paused. Resume to advance the day.', 'info');
@@ -1084,6 +1142,8 @@ export class EpidemicSimulator {
         // also early-returns via canAdvanceDay as a second layer).
         const nextDayBtn = document.getElementById('next-day');
         if (nextDayBtn) nextDayBtn.disabled = this.gameState.paused;
+        // Round 61: a move made after the first Next day tap clears the ask.
+        if (this.nextDayArmed && this.nextDayArmed.sig !== movesSignature(this.gameState)) this.disarmNextDay();
         this.refreshMetaHud(); // Hint price, Undo button
         this.refreshNextStep();
     }
