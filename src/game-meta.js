@@ -14,7 +14,8 @@ import { variantCallout } from './sim/variants.js';
 import { caseCapFor } from './sim/actions.js';
 import { chooseMove, hintLine, hintOffer, hintLabel, hintPrice, NO_HINT_LINE, HINT_NODE_BUDGET, GLOW_NODE_BUDGET } from './sim/hint.js';
 import { takeSnapshot, restoreSnapshot, canRestore } from './sim/undo.js';
-import { goalsFor, checkGoals } from './sim/goals.js';
+import { goalsFor, checkGoals, goalsProgress, goalProgress } from './sim/goals.js';
+import { renderGoalStrip } from './ui/goal-strip.js';
 import { localDateString, dailyLevel, dailyStatus, recordDaily, dailyShareText } from './sim/daily.js';
 import { gentleOn, setGentle, markClear, saveGoals, noteResult, spendFunding } from './meta.js';
 import { showNotification } from './ui/panels.js';
@@ -112,6 +113,22 @@ export const metaMethods = {
             hint: { label: hintLabel(this.hintsUsed || 0, free), price: hintPrice(this.hintsUsed || 0, free), disabled: this.gameState.gameOver },
             undo: { visible: canRestore(this.gameState, this.undoSnap) && !this.wrapUp && !this.gameState.paused },
         });
+        this.refreshGoalStrip();
+    },
+
+    // Round 62: the level's bonus goals, live on the web ("Moves 3/6").
+    // None in the Daily or on the tutorial level.
+    refreshGoalStrip() {
+        if (!this.gameState) return;
+        const goals = this.daily || !this.currentLevel ? [] : goalsFor(this.currentLevel);
+        renderGoalStrip(goalsProgress(goals, this.gameState.stats, this.gameState.day));
+    },
+
+    // A "Win in N moves" goal with every move spent: Next day need not ask.
+    movesGoalAtLimit() {
+        if (!this.gameState || this.daily || !this.currentLevel) return false;
+        const moves = goalsFor(this.currentLevel).find((g) => g.id === 'fewMoves');
+        return !!moves && goalProgress(moves, this.gameState.stats, this.gameState.day).state === 'full';
     },
 
     // ---- Undo -----------------------------------------------------------------
