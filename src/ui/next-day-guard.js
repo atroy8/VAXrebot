@@ -12,6 +12,10 @@
 // It never asks when it would only be in the way: no red lines, no moves
 // left, the auto-advance countdown running, the wrap-up after spread is over,
 // or the game moving the day itself (Show best play, care skip).
+//
+// Round 62: nor when the level's "Win in N moves" bonus goal is at its limit
+// (goalAtLimit). Then any move breaks the goal, so leaving lines open is a
+// choice, not a slip, and the live goal strip already shows Moves N/N.
 
 export const NEXT_DAY_CONFIRM_MS = 3000;
 
@@ -20,9 +24,10 @@ export const NEXT_DAY_CONFIRM_MS = 3000;
 //   actionsLeft daily moves still in hand
 //   armed      { at, sig } from the first tap, or null
 //   sig        a fingerprint of today's moves (day and usage)
+//   goalAtLimit the moves bonus goal is at its limit (round 62)
 // Returns { action: 'advance' } or { action: 'arm', label, sub }.
-export function nextDayTap({ riskLines = 0, actionsLeft = 0, countdown = false, wrapUp = false, armed = null, sig = '', now = 0 } = {}) {
-    if (countdown || wrapUp || riskLines <= 0 || actionsLeft <= 0) return { action: 'advance' };
+export function nextDayTap({ riskLines = 0, actionsLeft = 0, countdown = false, wrapUp = false, goalAtLimit = false, armed = null, sig = '', now = 0 } = {}) {
+    if (countdown || wrapUp || goalAtLimit || riskLines <= 0 || actionsLeft <= 0) return { action: 'advance' };
     if (armed && armed.sig === sig && now - armed.at <= NEXT_DAY_CONFIRM_MS) return { action: 'advance' };
     return { action: 'arm', ...nextDayConfirmText(riskLines, actionsLeft) };
 }

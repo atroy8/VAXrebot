@@ -646,6 +646,7 @@ export class EpidemicSimulator {
             actionsLeft: actionsRemaining(state, this.tools, this.difficulty),
             countdown: !!this.autoAdvance?.isRunning?.(),
             wrapUp: !!this.wrapUp,
+            goalAtLimit: this.movesGoalAtLimit(), // round 62 (src/game-meta.js)
             armed: this.nextDayArmed,
             sig,
             now: Date.now(),
