@@ -133,3 +133,47 @@ export function goalPips(level, savedIds = [], targets = GOAL_TARGETS) {
     const done = new Set(savedIds);
     return goalsFor(level, targets).map((g) => (done.has(g.id) ? '●' : '○')).join('');
 }
+
+// ---- Live progress (round 62) -------------------------------------------------
+// The bonus goals used to show only on the briefing and the results, so a
+// player chasing "Max 6 moves" had to count in their head. goalProgress
+// says, at any point in a level, how each goal stands:
+//   open    still possible, nothing settled yet
+//   full    a limit goal at its limit: one more use breaks it
+//   met     settled for good before the end (R tamed in time)
+//   missed  can no longer be met this run
+// A limit goal is only truly met on a win, so it stays open (or full) while
+// the level runs. `day` is the current day; rTamedDay is written at
+// nightfall (src/sim/run-stats.js), so on day n+1 the R goal is settled.
+const LIMIT_TEXT = {
+    fewMoves: ['Moves', 'all'],
+    fewCuts: ['Cuts', 'severLink'],
+    fewVaccines: ['Vaccines', 'vaccinate'],
+};
+
+export function goalProgress(goal, stats = {}, day = 1) {
+    const base = { id: goal.id, label: goal.label };
+    const limit = LIMIT_TEXT[goal.id];
+    if (limit) {
+        const used = toolUseTotals(stats)[limit[1]];
+        const n = goal.n || 0;
+        const state = used > n ? 'missed' : used === n ? 'full' : 'open';
+        return { ...base, text: `${limit[0]} ${used}/${n}`, state };
+    }
+    if (goal.id === 'fastR') {
+        const tamed = stats.rTamedDay != null && stats.rTamedDay <= goal.n;
+        const state = tamed ? 'met' : day > goal.n ? 'missed' : 'open';
+        return { ...base, text: `R<1 by day ${goal.n}`, state };
+    }
+    if (goal.id === 'noDeaths') {
+        return { ...base, text: 'No deaths', state: (stats.totalDead || 0) > 0 ? 'missed' : 'open' };
+    }
+    if (goal.id === 'noQuarantine') {
+        return { ...base, text: 'No Quarantine', state: toolUseTotals(stats).quarantine > 0 ? 'missed' : 'open' };
+    }
+    return { ...base, text: goal.short || goal.label, state: 'open' };
+}
+
+export function goalsProgress(goals = [], stats = {}, day = 1) {
+    return goals.map((g) => goalProgress(g, stats, day));
+}
