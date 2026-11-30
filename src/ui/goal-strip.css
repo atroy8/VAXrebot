@@ -1,0 +1,50 @@
+/* Live bonus goals (round 62): small pills at the top of the web, between
+   the Key and 2D/3D buttons. Display only: taps go through to the web. */
+.goal-strip {
+    position: absolute;
+    top: 8px;
+    left: 72px;
+    right: 68px;
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+}
+.goal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(10, 14, 26, 0.72);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+.goal-pill-mark { font-size: 0.75rem; }
+/* Narrow phones: if the pills would need a third row, they shrink a little
+   so the strip stays inside the band above the web (TOP_BUTTONS_PX). */
+.goal-strip--tight { gap: 3px; }
+.goal-strip--tight .goal-pill { padding: 0 5px; font-size: 0.66rem; gap: 2px; }
+.goal-pill--full { background: rgba(176, 112, 14, 0.92); }
+.goal-pill--met { background: rgba(30, 122, 74, 0.92); }
+.goal-pill--missed { background: rgba(72, 78, 96, 0.7); color: rgba(255, 255, 255, 0.9); }
+.goal-pill--missed .goal-pill-text { text-decoration: line-through; }
+.goal-pill--flip { animation: goal-pill-flip 420ms ease-out; }
+@keyframes goal-pill-flip {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .goal-pill--flip { animation: none; }
+}
