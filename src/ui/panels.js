@@ -5,6 +5,7 @@ import { formatR, rTone, rExplainer, rScalePos } from './game-screen-model.js';
 import { spriteFor } from '../sprites.js';
 import { toolChips, trayChips, shopCanBuy, lossReason, titleClass } from './game-screen-model.js';
 import { POWER_UPS } from '../economy.js';
+import { trayLayout } from './tray-fit.js';
 import { threatPipsHtml } from './briefing.js';
 import { renderResultsLead } from './results-lead.js';
 
@@ -78,33 +79,70 @@ export function renderHeader({ scenarioName, difficultyName, difficultyId, threa
     }
 }
 
+// Round 63: the power-up row above the tray (open when the folded
+// Power-ups chip was tapped). Kept here so a re-render keeps it open.
+let powerUpRowOpen = false;
+export function setPowerUpRowOpen(open) {
+    powerUpRowOpen = !!open;
+    const row = typeof document !== 'undefined' ? document.getElementById('powerup-row') : null;
+    if (row) row.hidden = !powerUpRowOpen || !row.childElementCount;
+    const chip = typeof document !== 'undefined' ? document.querySelector('#tools-list [data-tool="powerUps"]') : null;
+    chip?.setAttribute('aria-expanded', String(powerUpRowOpen));
+    chip?.classList.toggle('selected', powerUpRowOpen);
+}
+export function isPowerUpRowOpen() {
+    return powerUpRowOpen;
+}
+
+function chipHtml(c, selected) {
+    const off = c.state === 'locked' || c.state === 'spent' || c.state === 'off';
+    // The folded Power-ups chip is never disabled: it always opens its row.
+    const cls = ['tool-item', off && !c.folded ? 'disabled' : '', c.folded ? 'fold-chip' : '', c.folded && off ? 'fold-locked' : '', c.state === 'off' ? 'off' : '', c.state === 'empty' ? 'empty' : '', selected === c.id || (c.folded && powerUpRowOpen) ? 'selected' : '']
+        .filter(Boolean)
+        .join(' ');
+    const color = c.color || TOOL_COLORS[c.id] || '#64748b';
+    const icon = ICONS[c.id] || ICONS.powerUp;
+    const aria = c.folded
+        ? `aria-expanded="${powerUpRowOpen}" aria-controls="powerup-row" aria-label="Power-ups, ${c.count} held, ${c.usage}"`
+        : `aria-pressed="${selected === c.id}" ${off ? 'aria-disabled="true"' : ''}`;
+    return `<button type="button" class="${cls}" data-tool="${c.id}" ${aria}>
+                    <span class="tool-icon" style="--tool-color:${color}">${icon}</span>
+                    <span class="tool-text"><span class="tool-name">${c.label}</span><span class="tool-usage">${c.usage}</span></span>${c.folded && c.state !== 'ready' ? `<span class="fold-count" aria-hidden="true">${c.count}</span>` : ''}
+                </button>`;
+}
+
 // Bottom tool tray: one button per tool, one per power-up the player holds,
 // plus a Shop button (round 50: empty power-ups live in the shop, not the tray).
+// Round 63: chips shrink, then the power-ups fold into one chip, so the tray
+// fits the phone with no sideways scroll (src/ui/tray-fit.js).
 export function renderTools(tools, difficulty, day, dailyUsage, { charges = {}, funding = null, selected = null } = {}) {
     const toolsList = document.getElementById('tools-list');
     const chips = trayChips(toolChips(tools, difficulty, day, dailyUsage, charges));
-    const html = chips
-        .map((c) => {
-            const cls = ['tool-item', c.state === 'locked' || c.state === 'spent' || c.state === 'off' ? 'disabled' : '', c.state === 'off' ? 'off' : '', c.state === 'empty' ? 'empty' : '', selected === c.id ? 'selected' : '']
-                .filter(Boolean)
-                .join(' ');
-            const color = c.color || TOOL_COLORS[c.id] || '#64748b';
-            const icon = ICONS[c.id] || ICONS.powerUp;
-            return `<button type="button" class="${cls}" data-tool="${c.id}" aria-pressed="${selected === c.id}" ${c.state === 'locked' || c.state === 'spent' || c.state === 'off' ? 'aria-disabled="true"' : ''}>
-                    <span class="tool-icon" style="--tool-color:${color}">${icon}</span>
-                    <span class="tool-text"><span class="tool-name">${c.label}</span><span class="tool-usage">${c.usage}</span></span>
-                </button>`;
-        })
-        .join('');
+    // Room for chips: the list's width less its 8 px padding at each end.
+    const width = (toolsList.clientWidth || 0) - 16;
+    const layout = trayLayout(chips, width);
+    const html = layout.main.map((c) => chipHtml(c, selected)).join('');
     const canBuy = shopCanBuy(funding, Object.values(POWER_UPS).map((p) => p.cost));
     const shop = `<button type="button" class="tool-item shop-chip${canBuy ? ' can-buy' : ''}" data-tool="shop">
             <span class="tool-icon">${ICONS.shop}</span>
             <span class="tool-text"><span class="tool-name">Shop</span><span class="tool-usage">${funding == null ? 'Power-ups' : `${funding} gold`}</span></span>
         </button>`;
     toolsList.innerHTML = html + shop;
+    toolsList.classList.toggle('compact', layout.density === 'compact');
+    // The power-up row: filled only while power-ups are folded.
+    const row = document.getElementById('powerup-row');
+    if (row) {
+        row.innerHTML = layout.folded.map((c) => chipHtml(c, selected)).join('');
+        if (!layout.folded.length) powerUpRowOpen = false;
+        row.hidden = !powerUpRowOpen || !layout.folded.length;
+    } else if (!layout.folded.length) {
+        powerUpRowOpen = false;
+    }
     // Round 50: a tray longer than the screen pins the Shop chip at its right
-    // edge (game-screen.css), so Shop never scrolls out of reach.
+    // edge (game-screen.css), so Shop never scrolls out of reach. Since round
+    // 63 this is only a safety net (a screen narrower than 330 px).
     toolsList.classList.toggle('scrolls', toolsList.scrollWidth > toolsList.clientWidth + 4);
+    return layout;
 }
 
 // One-line hint over the network for the selected tool; empty hides it.
