@@ -81,6 +81,8 @@ import {
     openRCard,
     closeRCard,
     isRCardOpen,
+    setPowerUpRowOpen,
+    isPowerUpRowOpen,
 } from './ui/panels.js';
 import { fillBriefing, showThreat, fillLessonCard, showVariantCallout, showToolkit } from './ui/briefing.js';
 import { variantCallout } from './sim/variants.js';
@@ -243,10 +245,19 @@ export class EpidemicSimulator {
         document.getElementById('how-to-play').addEventListener('click', () => {
             import('./ui/onboarding.js').then((m) => m.showOnboarding());
         });
-        document.getElementById('tools-list').addEventListener('click', (e) => {
+        // Round 63: the tray and the power-up row above it share one handler.
+        const onTrayTap = (e) => {
             const toolItem = e.target.closest('.tool-item');
             if (!toolItem || !this.gameState || this.demo) return;
             const toolId = toolItem.dataset.tool;
+            // The folded Power-ups chip opens or closes its row; any other
+            // tap in the tray closes the row.
+            if (toolId === 'powerUps') {
+                setPowerUpRowOpen(!isPowerUpRowOpen());
+                this.haptics.play('tool');
+                return;
+            }
+            if (isPowerUpRowOpen() && !toolItem.closest('#powerup-row')) setPowerUpRowOpen(false);
             if (toolId === 'shop' || toolItem.classList.contains('empty')) {
                 this.openShop();
                 return;
@@ -274,11 +285,14 @@ export class EpidemicSimulator {
             // module, which spends one charge and applies the effect through
             // the game's tool system. Everything else selects as before.
             if (isPowerUp(toolId)) {
+                setPowerUpRowOpen(false);
                 this.usePowerUpFlow(toolId);
             } else {
                 this.selectTool(toolId);
             }
-        });
+        };
+        document.getElementById('tools-list').addEventListener('click', onTrayTap);
+        document.getElementById('powerup-row')?.addEventListener('click', onTrayTap);
         // Leaving the results screen is the only place an ad may show.
         document.getElementById('play-again').addEventListener('click', () =>
             this.leaveResults(() => {
@@ -392,6 +406,7 @@ export class EpidemicSimulator {
     async startGame() {
         if (this.startingGame) return;
         this.disarmNextDay?.();
+        setPowerUpRowOpen(false);
         if (!this.view) {
             this.startingGame = true;
             try {
@@ -701,6 +716,7 @@ export class EpidemicSimulator {
     nextDay() {
         this.disarmNextDay?.();
         if (this.gameState.gameOver) return;
+        setPowerUpRowOpen(false);
         if (!canAdvanceDay(this.gameState)) {
             showNotification('The game is paused. Resume to advance the day.', 'info');
             return;
