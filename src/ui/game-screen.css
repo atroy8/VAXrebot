@@ -909,3 +909,72 @@ html .network-container.has-backdrop.is-3d {
     #game-over-screen.tap-guarded .game-over-actions .btn,
     #briefing-screen.tap-guarded .briefing-actions .btn { animation: none; }
 }
+
+/* Round 63: the tray always fits a phone (src/ui/tray-fit.js).
+   Compact chips when five or six do not fit at full size, and a row of
+   held power-ups above the tray when they fold into one Power-ups chip. */
+.tools-panel { position: relative; }
+.fold-count { display: none; }
+.powerup-row[hidden] { display: none; }
+@media (max-width: 768px) {
+    .tools-list.compact { gap: 4px; }
+    .tools-list.compact .tool-item {
+        flex: 1 0 58px;
+        width: 58px;
+        min-width: 0;
+        padding: 6px 2px;
+    }
+    .tools-list.compact .tool-icon { width: 26px; height: 26px; }
+    .tools-list.compact .tool-icon svg { width: 16px; height: 16px; }
+    .tools-list.compact .tool-name { font-size: 0.7rem; letter-spacing: -0.01em; }
+    .tools-list.compact .tool-usage { font-size: 0.64rem; }
+    .tool-item.fold-chip { position: relative; }
+    .tool-item.fold-chip.fold-locked .tool-icon,
+    .tool-item.fold-chip.fold-locked .tool-text { opacity: 0.55; }
+    .fold-count {
+        display: grid;
+        place-items: center;
+        position: absolute;
+        top: 3px;
+        right: 4px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 4px;
+        border-radius: 9px;
+        background: #d97706;
+        color: #fff;
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .powerup-row {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: calc(100% + 6px);
+        z-index: 6;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 16px;
+        background: rgba(13, 27, 62, 0.92);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+        animation: powerup-row-in 0.18s ease-out both;
+    }
+    .powerup-row .tool-item {
+        flex: 0 1 96px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        min-width: 0;
+        min-height: 72px;
+        padding: 6px 4px;
+        text-align: center;
+    }
+    .powerup-row .tool-text { align-items: center; }
+    .powerup-row .tool-name { font-size: 0.78rem; }
+    .powerup-row .tool-usage { font-size: 0.7rem; }
+}
+@keyframes powerup-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .powerup-row { animation: none; } }
