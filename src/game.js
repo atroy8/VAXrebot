@@ -37,7 +37,8 @@ import './ui/averted.css';
 import './ui/variants.css';
 import './ui/app-shell.css'; // last: safe areas and native touch feel (round 18)
 import { toolHint, dayBanner, rFellBelowOne, rTick, R_BELOW_ONE_TEXT, shouldAutoPause, toolChips, autoToolForTap, noToolTapHint, idleTapMode, usedUpNudge, spentToolLine, careNudgeStep } from './ui/game-screen-model.js';
-import { renderCareBox, flyToCareBox } from './ui/care-box.js';
+import { renderCareBox, flyToCareBox, setCareLayout } from './ui/care-box.js';
+import { careLayout } from './ui/care-box-model.js';
 import { mountShop, renderShop } from './ui/shop.js';
 import { checkGameOver as resolveGameOver, canUseTool, canAdvanceDay, spreadIsOver, resolveAftermath, LOSS_RESULTS, careStillHelps } from './sim/engine.js';
 import { deathToast, resultsDeathLines, realR0NoteFor } from './ui/deaths.js';
@@ -440,6 +441,9 @@ export class EpidemicSimulator {
         setFaceCivilization(civ);
         // Wide audience: the planet's colours tint the HUD, sky and tray too.
         applyPlanetTint(document.getElementById('game-screen'), this.currentLevel?.regionId);
+        // Round 64: no Quarantine here, so the care box folds into a strip
+        // and the web takes the full width. Set before setup so it fits once.
+        setCareLayout(careLayout(this.currentChips()));
         // Item 22: the scene behind the web comes from the level's planet. The
         // view chunk (loaded lazily) holds the palette code, so the entry
         // bundle stays small.
