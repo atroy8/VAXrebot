@@ -978,3 +978,34 @@ html .network-container.has-backdrop.is-3d {
 }
 @keyframes powerup-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .powerup-row { animation: none; } }
+
+/* Round 64: on a level without Quarantine the care box folds into a small
+   strip over the web's bottom-right corner, so the web gets the full width
+   (304 to 374 px on a 390 px phone). Taps pass through it to the web. */
+.play-area { position: relative; }
+.care-bin[hidden] { display: none; }
+.care-box[data-layout='strip'] {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 5;
+    flex-direction: row;
+    flex-basis: auto;
+    gap: 6px;
+    pointer-events: none;
+}
+.care-box[data-layout='strip'] .care-bin {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    opacity: 0.94;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+.care-box[data-layout='strip'] .care-bin-head { flex-direction: row; }
+.care-box[data-layout='strip'] .care-count { font-size: 1.05rem; line-height: 1; }
+.care-box[data-layout='strip'] .care-faces { display: none; }
+.care-box[data-layout='strip'] .care-label { margin-top: 0; font-size: 0.78rem; }
