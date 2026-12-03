@@ -57,6 +57,7 @@ import { lookFor, lookFaceUrl } from './people.js';
 import { linkStyle, LINK_WIDTHS, RISK_BEADS, riskBeads } from './link-style.js';
 import { NODE_MARKS, nodeMarks, MASKED_LINE, maskedEnds, maskedLine } from './node-marks.js';
 import { SPREAD, spreadPlan, spreadEase, shownState } from './spread-anim.js';
+import { makeRiskRoom, riskLineNeed, ringOrder, riskKey, newRiskLine } from './risk-room.js';
 import { layoutClustered, spreadAspect, nextFitBias, FIT_TRIES, FIT_TOLERANCE, settleClustered, assignGroups, clusterForces, clusterParams } from './web-clusters.js';
 import {
     LAYOUT_3D,
@@ -611,7 +612,8 @@ export class NetworkView {
         const pulse = new THREE.Mesh(ringGeometry, pulseMaterial);
         pulse.position.z = -0.05;
         pulse.visible = node.state === 'infected';
-        pulse.renderOrder = PULSE_RENDER_ORDER;
+        // Round 65: in 2D the ring goes under the lines (ringOrder).
+        pulse.renderOrder = ringOrder(this.is3d, PULSE_RENDER_ORDER).pulse;
         group.add(pulse);
 
         // Puzzle badge and halo (super-spreader crown, Envoy star).
@@ -622,6 +624,7 @@ export class NetworkView {
             const mats = getBadgeMaterials()[kind];
             halo = new THREE.Mesh(haloGeometry, mats.ring);
             halo.position.z = -0.04;
+            halo.renderOrder = ringOrder(this.is3d, PULSE_RENDER_ORDER).halo;
             group.add(halo);
             badge = new THREE.Sprite(mats.sprite);
             badge.scale.set(0.8, 0.8, 1);
@@ -669,6 +672,7 @@ export class NetworkView {
             if (typeof link.target === 'number') link.target = byId.get(link.target);
         }
         this.links = links;
+        if (isInitial) this._riskSeen = null;
 
         const seen = new Set();
         const countChanged = nodes.length !== this.nodeObjs.size;
@@ -834,6 +838,8 @@ export class NetworkView {
             // People may have grown in the nudges: clear lines once more at
             // their final size (2D only).
             if (!this.is3d) untangleLines(this.layoutObjs(), this.layoutPairs(), this.layoutParams());
+            // Round 65: then give every red line room to be seen.
+            if (!this.is3d) this.makeRiskRoom(this.layoutObjs(), this.layoutPairs());
             if (!fresh) break;
             const objs = this.layoutObjs();
             const got = spreadAspect(objs, FIT_PAD + 0.6 * (this.personScale - 1));
@@ -982,6 +988,7 @@ export class NetworkView {
         const beadPhase = this.reduceMotion ? 0.5 : now / RISK_BEADS.periodMs;
         if (this.is3d) _beadQ.copy(this.camera.quaternion);
         else _beadQ.identity();
+        const redNow = new Set();
         for (const link of this.links) {
             const a = this.nodeObjs.get(link.source && link.source.id);
             const b = this.nodeObjs.get(link.target && link.target.id);
@@ -1048,6 +1055,7 @@ export class NetworkView {
             const cr = base.r * m + (1 - base.r * m) * pale;
             const cg = base.g * m + (1 - base.g * m) * pale;
             const cb = base.b * m + (1 - base.b * m) * pale;
+            if (kind === 'risk' && !hidden && a && b) redNow.add(riskKey(a, b));
             const onTop = overlay && kind === 'risk' && !hidden;
             for (let v = 0; v < LINE_VERTS; v++) {
                 // Overlay copy of this capsule, or a zero-area one when not red.
@@ -1059,6 +1067,9 @@ export class NetworkView {
                 col[c++] = cr; col[c++] = cg; col[c++] = cb;
             }
         }
+        // Round 65: a line that just turned red asks for room (2D, in tick).
+        if (!this.is3d && (!this._riskSeen || newRiskLine(this._riskSeen, redNow))) this.riskRoomPending = true;
+        this._riskSeen = redNow;
         this.linkMesh.geometry.attributes.position.needsUpdate = true;
         this.linkMesh.geometry.attributes.color.needsUpdate = true;
         if (this.beadMesh) {
@@ -1082,7 +1093,52 @@ export class NetworkView {
         const ghosts = objs.map((o) => ({ pos: { x: o.pos.x, y: o.pos.y, z: 0 }, vel: { x: 0, y: 0, z: 0 }, pinned: o.pinned }));
         const byObj = new Map(objs.map((o, i) => [o, ghosts[i]]));
         const pairs = this.layoutPairs().map(([a, b]) => [byObj.get(a), byObj.get(b)]);
-        if (!untangleLines(ghosts, pairs, this.layoutParams())) return;
+        const untangled = untangleLines(ghosts, pairs, this.layoutParams());
+        // Round 65: red lines get their room in the same glide.
+        const roomed = this.makeRiskRoom(ghosts, pairs, byObj);
+        if (!untangled && !roomed) return;
+        objs.forEach((o, i) => {
+            if (Math.hypot(ghosts[i].pos.x - o.pos.x, ghosts[i].pos.y - o.pos.y) > 1e-3) o.glideTo = { x: ghosts[i].pos.x, y: ghosts[i].pos.y };
+        });
+    }
+
+    // Round 65: the red lines on the web as [sick, at risk] pairs of objs,
+    // read from the states people are shown in.
+    riskPairsNow(now = performance.now()) {
+        const shownOf = (n) => {
+            const o = this.nodeObjs.get(n.id);
+            return o ? shownState(n.state, o.heldState, o.holdUntil, now) : n.state;
+        };
+        const hot = (x) => x === 'infected' || x === 'exposed';
+        const out = [];
+        for (const link of this.links) {
+            if (this.linkKind(link, shownOf) !== 'risk') continue;
+            const a = this.nodeObjs.get(link.source && link.source.id);
+            const b = this.nodeObjs.get(link.target && link.target.id);
+            if (!a || !b || a.boxed || b.boxed) continue;
+            out.push(hot(shownOf(link.source)) ? [a, b] : [b, a]);
+        }
+        return out;
+    }
+
+    // Give short red lines room (src/ui/risk-room.js) on `objs`, which are
+    // the people themselves or stand-ins mapped from them by `map`.
+    makeRiskRoom(objs, pairs, map = null) {
+        if (this.is3d) return 0;
+        const red = this.riskPairsNow().map(([a, b]) => (map ? [map.get(a), map.get(b)] : [a, b])).filter(([a, b]) => a && b);
+        if (!red.length) return 0;
+        return makeRiskRoom(objs, pairs, red, this.layoutParams(), { need: riskLineNeed(this.personScale) });
+    }
+
+    // A red line just appeared (a germ landed, a carrier showed): glide the
+    // person at risk clear, the same quarter-second glide as round 54.
+    startRiskGlide() {
+        this.riskRoomPending = false;
+        const objs = this.layoutObjs();
+        const ghosts = objs.map((o) => ({ pos: { x: o.pos.x, y: o.pos.y, z: 0 }, vel: { x: 0, y: 0, z: 0 }, pinned: o.pinned }));
+        const byObj = new Map(objs.map((o, i) => [o, ghosts[i]]));
+        const pairs = this.layoutPairs().map(([a, b]) => [byObj.get(a), byObj.get(b)]);
+        if (!this.makeRiskRoom(ghosts, pairs, byObj)) return;
         objs.forEach((o, i) => {
             if (Math.hypot(ghosts[i].pos.x - o.pos.x, ghosts[i].pos.y - o.pos.y) > 1e-3) o.glideTo = { x: ghosts[i].pos.x, y: ghosts[i].pos.y };
         });
@@ -1236,6 +1292,14 @@ export class NetworkView {
         const sky = this.container ? getComputedStyle(this.container).getPropertyValue('--bd-night-top').trim() : '';
         if (this.scene) this.scene.fog = this.is3d ? new THREE.Fog(sky || SPACE_FOG, 14, 60) : null;
         this.reduceMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        // Round 65: rings over the lines in 3D (x-ray), under them in 2D.
+        const order = ringOrder(this.is3d, PULSE_RENDER_ORDER);
+        for (const o of this.nodeObjs?.values?.() || []) {
+            if (o.pulse) o.pulse.renderOrder = order.pulse;
+            if (o.halo) o.halo.renderOrder = order.halo;
+        }
+        // A web back in 2D checks its red lines again once it cools.
+        if (!this.is3d) this._riskSeen = null;
     }
 
     setViewMode(mode) {
@@ -1405,6 +1469,9 @@ export class NetworkView {
                 if (this.untanglePending && !this.is3d) this.startUntangleGlide();
             }
         }
+        // Round 65: room for a red line that just appeared, once the web is
+        // still and no finger is on it.
+        if (this.riskRoomPending && this.physicsSettled && !this.is3d && !this.grabbed) this.startRiskGlide();
         this.stepUntangleGlide();
 
         // How far each face sprite floats off the sphere surface toward the
