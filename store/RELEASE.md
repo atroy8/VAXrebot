@@ -10,7 +10,8 @@ Done in the repo, no account needed:
 - The game behaves like an app in the web view: safe areas, no zoom, no bounce, works offline, privacy and support links open in Safari.
 - Vibration through the iPhone Taptic Engine (`@capacitor/haptics` is installed).
 - Ad pacing (`src/monetization/ad-policy.js`): never during a level, none before two finished levels, at most one per two levels, none once Remove Ads is owned.
-- An AdMob adapter (`src/monetization/ad-provider-admob.js`) that the game picks automatically inside the app. Until the AdMob plugin is installed (step 7) it finds no SDK and the app simply shows no ads.
+- An AdMob adapter (`src/monetization/ad-provider-admob.js`) that the game picks automatically inside the app. Until the AdMob plugin is installed (step 7) it finds no SDK and the app simply shows no ads (never the web preview's sample ad card).
+- Settings inside the app only offers what works (`src/monetization/ads-settings.js`). With neither plugin installed, Settings has no Ads section at all. With AdMob only, it shows the line about ads between levels but no purchase buttons. Remove Ads and Restore purchases appear once the purchase provider from step 8 is wired. The "Preview: pretend Remove Ads is owned" switch is web only.
 - The store listing, age rating, privacy label, review notes, icon and screenshots (this folder).
 - The app's privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`), part of the App target: no tracking, no data collected by the game's own code, no required reason APIs. The AdMob and RevenueCat SDKs bring their own manifests when they are added.
 - The build and upload workflow (`.github/workflows/ios-testflight.yml`), manual trigger only.
@@ -18,7 +19,7 @@ Done in the repo, no account needed:
 Not done, because each needs an account or a Mac:
 
 - **The AdMob plugin is not installed.** Step 7.
-- **The Remove Ads purchase is not wired.** In Settings, Remove Ads and Restore purchases only show the line "Purchases arrive with the App Store version." App Review rejects purchase buttons that do nothing, so step 8 must be finished before step 12.
+- **The Remove Ads purchase is not wired.** Inside the app the Remove Ads and Restore purchases rows stay hidden until it is (on the web preview they show the line "Purchases arrive with the App Store version."). The listing and review notes promise Remove Ads, so step 8 must be finished before step 12.
 - Nothing here has been built with Xcode or run on an iPhone. The project was generated on Linux. Expect small fixes on the first build.
 
 ## 1. Join the Apple Developer Program

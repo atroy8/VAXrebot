@@ -14,6 +14,7 @@ import { playResultsTally } from './ui/results-tally.js';
 import { starProgress } from './ui/star-meter.js';
 import { CHESTS } from './config/chests.js';
 import { mountSettings } from './ui/settings.js';
+import { adsContextFrom } from './monetization/ads-settings.js';
 import { createHaptics } from './ui/haptics.js';
 import {
     isLevelUnlocked,
@@ -173,6 +174,13 @@ export class EpidemicSimulator {
             haptics: this.haptics,
             gentle: this.gentleSetting(),
             audio: this.audio,
+            // Round 66: inside the iOS app, Settings only offers what works.
+            // purchasesLive: roadmap item 12 (RevenueCat or StoreKit) turns it on.
+            adsContext: adsContextFrom({
+                capacitor: typeof window !== 'undefined' ? window.Capacitor : undefined,
+                provider: this.adProvider,
+                purchasesLive: false,
+            }),
             notify: (msg) => showNotification(msg, 'info'),
             onResetProgress: () => {
                 this.save = resetSave(this.storage);
