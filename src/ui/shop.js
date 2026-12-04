@@ -4,6 +4,7 @@
 // Styles are injected by this module so src/styles.css stays untouched.
 
 import { POWER_UPS, POWER_UP_IDS, getCharges, getFunding, buyCharge } from '../economy.js';
+import { shopIcon, COIN } from './shop-icons.js';
 
 const STYLE_ID = 'powerup-shop-styles';
 
@@ -62,7 +63,7 @@ function ensureStyles() {
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.5rem;
+            color: #fff;
             background: var(--pc, #ccc);
             box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12);
         }
@@ -109,10 +110,22 @@ function ensureStyles() {
             margin-top: 4px;
         }
         .powerup-shop .shop-msg.error { color: #c62828; }
-        @media (max-width: 480px) {
-            .powerup-shop .shop-card { flex-wrap: wrap; }
-            .powerup-shop .shop-buy { width: 100%; margin-top: 6px; }
+        .powerup-shop .shop-icon svg,
+        .upgrade-icon svg { width: 24px; height: 24px; display: block; }
+        .shop-coin {
+            display: inline-block;
+            width: 0.95em;
+            height: 0.95em;
+            border-radius: 50%;
+            vertical-align: -0.12em;
+            margin-right: 0.3em;
+            background: radial-gradient(circle at 35% 30%, #fff6c2 0 18%, #ffd60a 45%, #e09b00 100%);
+            box-shadow: 0 1px 0 #b07800;
         }
+        .powerup-shop .shop-buy .shop-coin { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+        /* Round 66: the buy button stays beside the card on phones, like the
+           Field kit rows, instead of a full-width bar under each card. */
+        .powerup-shop .shop-buy { min-width: 92px; }
     `;
     document.head.appendChild(style);
 }
@@ -147,22 +160,20 @@ export function renderShop(el, { onPurchase } = {}) {
         const affordable = funding >= p.cost;
         return `
             <div class="shop-card" style="--pc:${p.color}">
-                <div class="shop-icon" aria-hidden="true">${p.emoji}</div>
+                <div class="shop-icon" aria-hidden="true">${shopIcon(id)}</div>
                 <div class="shop-info">
                     <div class="shop-name">${p.name}</div>
                     <div class="shop-effect">${p.effect}</div>
                     <span class="shop-owned">You have ${owned}</span>
                 </div>
-                <button class="shop-buy" data-buy="${id}" ${affordable ? '' : 'disabled'}>
-                    Buy: ${p.cost} 💰
-                </button>
+                <button class="shop-buy" data-buy="${id}" ${affordable ? '' : 'disabled'} aria-label="Buy ${p.name} for ${p.cost} gold">${COIN}${p.cost} gold</button>
             </div>
         `;
     }).join('');
     el.innerHTML = `
-        <h3>⚡ Power-Up Shop</h3>
+        <h3>Power-ups</h3>
         <p class="shop-sub">Spend gold on extra charges. Every 10 points you score is 1 gold. Power-ups open on day 3 of a level. Unused charges carry over to the next level.</p>
-        <div class="shop-balance-row"><span class="shop-balance">💰 ${funding} gold</span></div>
+        <div class="shop-balance-row"><span class="shop-balance">${COIN}${funding} gold</span></div>
         ${cards}
         <div class="shop-msg" id="shop-msg" role="status"></div>
     `;

@@ -101,6 +101,7 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
     }
 
     return {
+        kind: 'admob',
         get personalized() {
             return personalized;
         },
@@ -128,11 +129,30 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
     };
 }
 
+// No ads at all. Round 66: the iOS app uses this until the AdMob plugin is
+// installed, so a TestFlight or review build never shows the web sample card
+// ("In the App Store version a short ad plays here"), which App Review would
+// reject as placeholder content.
+export function createNoAdProvider() {
+    return {
+        kind: 'none',
+        isAvailable: () => false,
+        showInterstitial: async () => false,
+    };
+}
+
 // Pick the native AdMob provider inside the iOS app, the labeled web sample
-// everywhere else (browser, GitHub Pages preview, tests).
+// in a browser (GitHub Pages preview, tests), and no ads inside the app when
+// the AdMob plugin is missing.
 export function pickAdProvider({ capacitor, web, config = AD_CONFIG } = {}) {
-    const native = typeof capacitor?.isNativePlatform === 'function' && capacitor.isNativePlatform();
-    const plugin = native ? capacitor?.Plugins?.AdMob : null;
+    let native = false;
+    try {
+        native = typeof capacitor?.isNativePlatform === 'function' && capacitor.isNativePlatform() === true;
+    } catch {
+        native = false;
+    }
+    if (!native) return web;
+    const plugin = capacitor?.Plugins?.AdMob;
     if (plugin) return createAdMobProvider({ plugin, config });
-    return web;
+    return createNoAdProvider();
 }
