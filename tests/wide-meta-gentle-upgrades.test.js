@@ -256,8 +256,8 @@ describe('permanent upgrades', () => {
     it('the shop lists them under the power-ups, with a price or Owned', () => {
         const html = upgradesMarkup({ funding: 150, owned: ['fieldTraining'] });
         expect(html).toContain('Owned');
-        expect(html).toMatch(/data-upgrade="mentor" >150 gold/);
-        expect(html).toMatch(/data-upgrade="extraWard" disabled>400 gold/);
+        expect(html).toMatch(/data-upgrade="mentor" (?!disabled)[^>]*>[^<]*<span class="shop-coin"[^>]*><\/span>150 gold/);
+        expect(html).toMatch(/data-upgrade="extraWard" disabled[^>]*>[^<]*<span class="shop-coin"[^>]*><\/span>400 gold/);
         expect(html).not.toContain('data-upgrade="fieldTraining"');
         expect(read('src/game.js')).toContain('this.refreshMetaShop();');
         // Round 57: upgrades that act on the fresh state are applied where the deal is opened.

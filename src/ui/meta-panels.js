@@ -6,6 +6,7 @@ import './meta.css';
 import { UPGRADES } from '../config/upgrades.js';
 import { GOAL_FUNDING, goalsFor, goalPips } from '../sim/goals.js';
 import { clearBadge } from '../meta.js';
+import { shopIcon, COIN } from './shop-icons.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -86,9 +87,9 @@ export function upgradesMarkup({ funding = 0, owned = [] } = {}) {
         const has = set.has(u.id);
         const can = !has && funding >= u.cost;
         return `<div class="upgrade-card${has ? ' owned' : ''}">
-            <div class="upgrade-icon" aria-hidden="true">${u.icon}</div>
+            <div class="upgrade-icon" aria-hidden="true">${shopIcon(u.id)}</div>
             <div class="upgrade-info"><div class="upgrade-name">${esc(u.name)}</div><div class="upgrade-effect">${esc(u.effect)}</div></div>
-            ${has ? '<span class="upgrade-owned">Owned</span>' : `<button type="button" class="upgrade-buy" data-upgrade="${u.id}" ${can ? '' : 'disabled'}>${u.cost} gold</button>`}
+            ${has ? '<span class="upgrade-owned">Owned</span>' : `<button type="button" class="upgrade-buy" data-upgrade="${u.id}" ${can ? '' : 'disabled'} aria-label="Buy ${esc(u.name)} for ${u.cost} gold">${COIN}${u.cost} gold</button>`}
         </div>`;
     }).join('');
     return `<h3>Field kit</h3>
