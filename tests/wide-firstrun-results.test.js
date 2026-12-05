@@ -202,7 +202,7 @@ describe('results wiring', () => {
         const show = game.slice(game.indexOf('showGameOver() {'), game.indexOf('applyResultsActions(outcome) {'));
         expect(show.indexOf('this.monetization.onLevelFinished();')).toBeGreaterThan(-1);
         expect(show.indexOf('this.monetization.onLevelFinished();')).toBeLessThan(show.indexOf('renderGameOver({'));
-        expect(game).toContain('await this.monetization.maybeShowInterstitial({ inLevel: false });');
+        expect(game).toContain('await this.monetization.maybeShowInterstitial({ inLevel: false, replay });');
     });
 
     it('Details has a 44 px target and the lean styles load with the lead', () => {
