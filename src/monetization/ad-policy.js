@@ -7,6 +7,10 @@
 // - A short grace period: no ad until the player has finished two levels, so
 //   a brand new player never meets an ad before they know the game.
 // - Never once Remove Ads is owned.
+// - Never on a replay (Try again, Replay, Retry this web). A player who just
+//   lost and wants another go should get it at once; the ad waits until they
+//   move on (Next level, Map, a prize box). Replays still count as finished
+//   levels, so pacing stays the same.
 //
 // The ad state is a small plain object so it can be saved, tested, and
 // shared with a native AdMob adapter later without changes.
@@ -40,9 +44,10 @@ export function recordLevelFinished(state) {
     };
 }
 
-export function shouldShowInterstitial(state, { adsRemoved = false, inLevel = false } = {}, policy = AD_POLICY) {
+export function shouldShowInterstitial(state, { adsRemoved = false, inLevel = false, replay = false } = {}, policy = AD_POLICY) {
     if (adsRemoved) return false;
     if (inLevel) return false;
+    if (replay) return false;
     if (state.levelsFinished < policy.minLevelsBeforeFirstAd) return false;
     return state.levelsSinceAd >= policy.levelsBetweenAds;
 }
