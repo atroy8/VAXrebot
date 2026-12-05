@@ -151,7 +151,7 @@ describe('Show best play and Retry this web', () => {
         // Replay: a new deal (a new seed), then start.
         expect(game).toMatch(/getElementById\('play-again'\)[\s\S]{0,400}this\.beginDeal\(\);[\s\S]{0,80}this\.startGame\(\)/);
         // Retry: start again without dealing, so openDeal reuses this.deal.
-        expect(deal).toMatch(/getElementById\('retry-web'\)\?\.addEventListener\('click', \(\) => this\.leaveResults\(\(\) => this\.startGame\(\)\)\)/);
+        expect(deal).toMatch(/getElementById\('retry-web'\)\?\.addEventListener\('click', \(\) => this\.leaveResults\(\(\) => this\.startGame\(\), \{ replay: true \}\)\)/);
         expect(deal).toMatch(/ensureDeal\(\) \{\s*if \(this\.deal\) return this\.deal;/);
         expect(deal).toContain('randomSeed()');
         expect(deal).toContain('dailySeed(this.daily.date)');
