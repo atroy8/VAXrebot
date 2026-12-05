@@ -136,7 +136,7 @@ export const dealMethods = {
 
     // ---- Results: Retry this web, Show best play -------------------------
     bindDeal() {
-        document.getElementById('retry-web')?.addEventListener('click', () => this.leaveResults(() => this.startGame()));
+        document.getElementById('retry-web')?.addEventListener('click', () => this.leaveResults(() => this.startGame(), { replay: true }));
         document.getElementById('show-best')?.addEventListener('click', () => this.showBestPlay());
         document.getElementById('demo-skip')?.addEventListener('click', () => this.endDemo());
     },

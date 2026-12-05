@@ -9,7 +9,7 @@ Done in the repo, no account needed:
 - The iOS project (`ios/`, Capacitor 8, Swift Package Manager, no CocoaPods). Bundle id `com.adamtroy.galacticoutbreak`, name Galactic Outbreak, version 1.0.0, iPhone only, portrait only, light status bar text, navy launch screen with the gold title, app icon.
 - The game behaves like an app in the web view: safe areas, no zoom, no bounce, works offline, privacy and support links open in Safari.
 - Vibration through the iPhone Taptic Engine (`@capacitor/haptics` is installed).
-- Ad pacing (`src/monetization/ad-policy.js`): never during a level, none before two finished levels, at most one per two levels, none once Remove Ads is owned.
+- Ad pacing (`src/monetization/ad-policy.js`): never during a level, never on Try again, Replay or Retry this web, none before two finished levels, at most one per two levels, none once Remove Ads is owned.
 - An AdMob adapter (`src/monetization/ad-provider-admob.js`) that the game picks automatically inside the app. Until the AdMob plugin is installed (step 7) it finds no SDK and the app simply shows no ads (never the web preview's sample ad card).
 - Settings inside the app only offers what works (`src/monetization/ads-settings.js`). With neither plugin installed, Settings has no Ads section at all. With AdMob only, it shows the line about ads between levels but no purchase buttons. Remove Ads and Restore purchases appear once the purchase provider from step 8 is wired. The "Preview: pretend Remove Ads is owned" switch is web only.
 - The store listing, age rating, privacy label, review notes, icon and screenshots (this folder).

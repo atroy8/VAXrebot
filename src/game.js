@@ -311,7 +311,7 @@ export class EpidemicSimulator {
                     this.beginDeal();
                 }
                 this.startGame();
-            })
+            }, { replay: true })
         );
         document
             .getElementById('try-different-scenario')
@@ -916,11 +916,12 @@ export class EpidemicSimulator {
 
     // Between levels: maybe show an interstitial (free version only, at most
     // one per two levels), then continue. Never blocks if the ad fails.
-    async leaveResults(next) {
+    // Round 67: a replay of the same level never shows one (replay: true).
+    async leaveResults(next, { replay = false } = {}) {
         if (this.leavingResults) return;
         this.leavingResults = true;
         try {
-            await this.monetization.maybeShowInterstitial({ inLevel: false });
+            await this.monetization.maybeShowInterstitial({ inLevel: false, replay });
         } finally {
             this.leavingResults = false;
             next();
