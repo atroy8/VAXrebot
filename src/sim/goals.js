@@ -30,7 +30,7 @@ export const GOALS = Object.freeze({
     },
     fastR: {
         param: true,
-        label: (n) => `Get R under 1 by day ${n}`,
+        label: (n) => `Get R under 1 by the end of day ${n}`,
         short: (n) => `R<1 by day ${n}`,
         applies: () => true,
         met: (stats, ctx, n) => stats.rTamedDay != null && stats.rTamedDay <= n,
