@@ -103,7 +103,7 @@ describe('each level offers up to three goals, always the same ones', () => {
         expect(describeGoal({ id: 'fewVaccines', n: 1 }).label).toBe('Use at most 1 vaccine');
         expect(describeGoal({ id: 'fewVaccines', n: 2 }).label).toBe('Use at most 2 vaccines');
         expect(describeGoal({ id: 'fewCuts', n: 3 }).label).toBe('Cut no more than 3 links');
-        expect(describeGoal({ id: 'fastR', n: 3 }).label).toBe('Get R under 1 by day 3');
+        expect(describeGoal({ id: 'fastR', n: 3 }).label).toBe('Get R under 1 by the end of day 3');
         expect(describeGoal({ id: 'noQuarantine' }).label).toBe('Never use Quarantine');
         expect(describeGoal({ id: 'noDeaths' }).label).toBe('Nobody dies');
     });
@@ -176,7 +176,7 @@ describe('goals on the briefing and the results', () => {
         expect(html.match(/class="goal-chip/g).length).toBe(3);
         expect(html.match(/goal-chip done/g).length).toBe(1);
         expect(html).toContain('Max 2 vaccines');
-        expect(html).toContain('aria-label="Bonus goals: Nobody dies, Use at most 2 vaccines (done), Get R under 1 by day 1"');
+        expect(html).toContain('aria-label="Bonus goals: Nobody dies, Use at most 2 vaccines (done), Get R under 1 by the end of day 1"');
         expect(briefingGoalsMarkup([], [])).toBe('');
     });
     it('results: a tick for each goal met, what it paid, and what was done before', () => {
