@@ -1,0 +1,20 @@
+/* Round 68: the More (briefing) and Details (results) pills name the level's
+   lesson, "Lesson: Act early", on one line. See lesson-label.js. */
+.lesson-summary { min-width: 0; }
+.lesson-summary .lesson-summary-kicker {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--kin-100, #fbefc4);
+    color: var(--kin-700, #7a5a08);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.lesson-summary .lesson-summary-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
