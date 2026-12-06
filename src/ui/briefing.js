@@ -1,7 +1,9 @@
 import { toolkitCard } from '../config/toolkits.js';
 import { briefingStrain } from './deaths.js';
 import { parBriefingLine, DEALING_LINE } from './par-text.js';
+import { labelLessonSummary } from './lesson-label.js';
 import './briefing-lean.css';
+import './lesson-label.css';
 
 // Briefing screen. There is no difficulty picker: a level's threat is fixed
 // by where it sits on the road to the next prize box
@@ -66,6 +68,8 @@ export function fillLessonCard(id, title, text) {
     if (!card) return;
     const show = Boolean(title && text);
     card.hidden = !show;
+    // Round 68: the More or Details pill that holds the card names the lesson.
+    labelLessonSummary(card, show ? title : null);
     if (!show) return;
     document.getElementById(`${id}-title`).textContent = title;
     document.getElementById(`${id}-text`).textContent = text;
