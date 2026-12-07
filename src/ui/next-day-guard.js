@@ -15,7 +15,7 @@
 //
 // Round 62: nor when the level's "Win in N moves" bonus goal is at its limit
 // (goalAtLimit). Then any move breaks the goal, so leaving lines open is a
-// choice, not a slip, and the live goal strip already shows Moves N/N.
+// choice, not a slip, and the live goal strip already shows "≤N moves: N".
 
 export const NEXT_DAY_CONFIRM_MS = 3000;
 
