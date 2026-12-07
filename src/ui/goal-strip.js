@@ -1,5 +1,5 @@
 // Live bonus goals on the web (round 62). Small pills between the Key and
-// 2D/3D buttons, one per goal, such as "Moves 3/6" or "R<1 by day 2", so a
+// 2D/3D buttons, one per goal, such as "≤6 moves: 3" or "R<1 by day 2", so a
 // player chasing a goal can see where they stand without counting. They
 // only show, they never take a tap (pointer-events: none in the CSS), so
 // nothing under them is blocked. The states come from goalProgress in
