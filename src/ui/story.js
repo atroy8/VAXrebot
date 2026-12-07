@@ -5,6 +5,7 @@
 // #briefing-mentor, #results-mentor and #results-based-on. Styles: story.css.
 import './story.css';
 import { MENTOR, mentorBriefingLine, mentorResultLine } from '../config/mentor.js';
+import { mentorLossLine } from './loss-tip.js';
 import { basedOnCard } from './deaths.js';
 import { lookFaceUrl } from './people.js';
 
@@ -55,6 +56,8 @@ export function isGentleLevel(level) {
 // mentor's read of a narrow loss or a slow win.
 export function storyResults({ level = null, outcome, stats = {}, scenario = null, fatalityRate = null, caseCap = Infinity, parDays = 0 } = {}) {
     const said = mentorResultLine(level?.id, outcome, { ...stats, caseCap, parDays });
-    fill('results-mentor', mentorMarkup(said.line, mentorPortrait()));
+    // Round 69: a loss gets a reaction plus one concrete tip (loss-tip.js).
+    const line = mentorLossLine(level, said.kind, stats) || said.line;
+    fill('results-mentor', mentorMarkup(line, mentorPortrait()));
     fill('results-based-on', basedOnMarkup(basedOnCard({ scenario, fatalityRate, gentle: isGentleLevel(level) })));
 }

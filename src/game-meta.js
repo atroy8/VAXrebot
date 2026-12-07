@@ -116,7 +116,7 @@ export const metaMethods = {
         this.refreshGoalStrip();
     },
 
-    // Round 62: the level's bonus goals, live on the web ("Moves 3/6").
+    // Round 62: the level's bonus goals, live on the web ("≤6 moves: 3").
     // None in the Daily or on the tutorial level.
     refreshGoalStrip() {
         if (!this.gameState) return;
