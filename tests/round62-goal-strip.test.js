@@ -17,11 +17,11 @@ const stats = ({ vaccinate = 0, quarantine = 0, cuts = 0, dead = 0, tamed } = {}
 
 describe('round 62: bonus goals live on the web', () => {
     it('limit goals count up and turn full at the limit, missed past it', () => {
-        expect(goalProgress(g('fewMoves', 6), stats({ cuts: 2, vaccinate: 1 }))).toMatchObject({ text: 'Moves 3/6', state: 'open' });
+        expect(goalProgress(g('fewMoves', 6), stats({ cuts: 2, vaccinate: 1 }))).toMatchObject({ text: '≤6 moves: 3', state: 'open' });
         expect(goalProgress(g('fewMoves', 6), stats({ cuts: 4, quarantine: 2 })).state).toBe('full');
         expect(goalProgress(g('fewMoves', 6), stats({ cuts: 7 })).state).toBe('missed');
-        expect(goalProgress(g('fewCuts', 4), stats({ cuts: 2, vaccinate: 5 }))).toMatchObject({ text: 'Cuts 2/4', state: 'open' });
-        expect(goalProgress(g('fewVaccines', 2), stats({ vaccinate: 2 }))).toMatchObject({ text: 'Vaccines 2/2', state: 'full' });
+        expect(goalProgress(g('fewCuts', 4), stats({ cuts: 2, vaccinate: 5 }))).toMatchObject({ text: '≤4 cuts: 2', state: 'open' });
+        expect(goalProgress(g('fewVaccines', 2), stats({ vaccinate: 2 }))).toMatchObject({ text: '≤2 vaccines: 2', state: 'full' });
         expect(goalProgress(g('fewVaccines', 0), stats()).state).toBe('full');
     });
 
@@ -52,7 +52,9 @@ describe('round 62: bonus goals live on the web', () => {
                 seen++;
                 expect(['open', 'full']).toContain(p.state);
                 expect(p.text).not.toMatch(/undefined|null|NaN/);
-                expect(p.text.length).toBeLessThanOrEqual(14);
+                // Round 69: "≤2 vaccines: 12" is the longest; the widest real set of
+                // three still fits two rows at 390 px (checked in Playwright).
+                expect(p.text.length).toBeLessThanOrEqual(15);
                 expect(p.text).not.toMatch(/—/);
             }
         }
@@ -60,13 +62,13 @@ describe('round 62: bonus goals live on the web', () => {
     });
 
     it('pills say their state to screen readers and escape text', () => {
-        const html = goalPillMarkup({ id: 'fewMoves', label: 'Win in 6 moves or fewer', text: 'Moves 7/6', state: 'missed' });
+        const html = goalPillMarkup({ id: 'fewMoves', label: 'Win in 6 moves or fewer', text: '≤6 moves: 7', state: 'missed' });
         expect(html).toContain('aria-label="Win in 6 moves or fewer: missed"');
         expect(html).toContain('goal-pill--missed');
         expect(html).toContain('✕');
         expect(goalPillMarkup({ id: 'x', label: '<b>', text: '<i>', state: 'open' })).not.toMatch(/<b>|<i>/);
         expect(goalStripMarkup([])).toBe('');
-        expect(goalStripMarkup(goalsProgress([g('noDeaths'), g('fewCuts', 3)], stats()))).toContain('Cuts 0/3');
+        expect(goalStripMarkup(goalsProgress([g('noDeaths'), g('fewCuts', 3)], stats()))).toContain('≤3 cuts: 0');
     });
 
     it('only a change into full, met or missed flips a pill', () => {
