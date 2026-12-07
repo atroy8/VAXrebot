@@ -145,20 +145,24 @@ export function goalPips(level, savedIds = [], targets = GOAL_TARGETS) {
 // A limit goal is only truly met on a win, so it stays open (or full) while
 // the level runs. `day` is the current day; rTamedDay is written at
 // nightfall (src/sim/run-stats.js), so on day n+1 the R goal is settled.
+// Round 69: the pill names the limit like the briefing chip ("Max 5 cuts"),
+// shortened to fit two rows at 390 px, then the count so far: "≤5 cuts: 2".
+// It used to read "Cuts 2/5", which looks like a target to reach rather than
+// a limit to stay under.
 const LIMIT_TEXT = {
-    fewMoves: ['Moves', 'all'],
-    fewCuts: ['Cuts', 'severLink'],
-    fewVaccines: ['Vaccines', 'vaccinate'],
+    fewMoves: 'all',
+    fewCuts: 'severLink',
+    fewVaccines: 'vaccinate',
 };
 
 export function goalProgress(goal, stats = {}, day = 1) {
     const base = { id: goal.id, label: goal.label };
     const limit = LIMIT_TEXT[goal.id];
     if (limit) {
-        const used = toolUseTotals(stats)[limit[1]];
+        const used = toolUseTotals(stats)[limit];
         const n = goal.n || 0;
         const state = used > n ? 'missed' : used === n ? 'full' : 'open';
-        return { ...base, text: `${limit[0]} ${used}/${n}`, state };
+        return { ...base, text: `${GOALS[goal.id].short(n).replace(/^Max /, '≤')}: ${used}`, state };
     }
     if (goal.id === 'fastR') {
         const tamed = stats.rTamedDay != null && stats.rTamedDay <= goal.n;
