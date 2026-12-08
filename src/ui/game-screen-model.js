@@ -248,11 +248,25 @@ export function fitCamera(points, { fovDeg = 48, aspect = 1, pad = 1.4, topReser
     const halfH = (maxY - minY) / 2 + pad;
     const t = Math.tan((fovDeg * Math.PI) / 360);
     const f = Math.min(0.3, Math.max(0, topReserve));
-    const b = Math.min(0.2, Math.max(0, bottomReserve));
+    // Up to 0.4 at the bottom so the open Key (round 70) can push the web up.
+    const b = Math.min(0.4, Math.max(0, bottomReserve), 0.8 - f);
     const distance = Math.max(halfH / (t * (1 - f - b)), halfW / (t * Math.max(0.2, aspect)));
     // Screen up is world +y: aim higher to clear the top strip, lower to
     // clear the bottom one.
     return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 + (f - b) * distance * t, distance };
+}
+
+// Bottom strip the flat web keeps clear, as a share of the view's height
+// (round 70 playtest fix). The tool hint needs hintPx (capped at 15% of the
+// view, as since round 33). When the Key is open it covers about 110 px at
+// the bottom of a phone web and used to hide the lowest people and their red
+// lines, so the open Key's height plus 8 px of air is kept clear too, up to
+// 40% of the view.
+export function webBottomReserve({ viewPx = 0, hintPx = 48, legendPx = 0 } = {}) {
+    if (!(viewPx > 0)) return 0;
+    const hint = Math.min(0.15, Math.max(0, hintPx) / viewPx);
+    if (!(legendPx > 0)) return hint;
+    return Math.min(0.4, Math.max(hint, (legendPx + 8) / viewPx));
 }
 
 // Results copy for a loss: say which rule ended the run.
