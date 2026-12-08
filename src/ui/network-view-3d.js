@@ -48,7 +48,7 @@ import {
     isOffFit,
     screenToWorld,
 } from './network-gestures.js';
-import { fitCamera } from './game-screen-model.js';
+import { fitCamera, webBottomReserve } from './game-screen-model.js';
 import { pickTapTarget } from './tap-target.js';
 import { layoutStep as forceStep, settleLayout, nextAlpha, layoutForAspect, LAYOUT, untangleLines } from './force-layout.js';
 import { isBoxed } from './care-box-model.js';
@@ -450,6 +450,12 @@ export class NetworkView {
         // Like the globe's mountEl.__globe: lets Playwright playtests find
         // people and lines on screen. Not used by the game itself.
         this.container.__net = this;
+        // The Key opening or closing changes the strip the web keeps clear
+        // (round 70): glide back to the fitted view so nobody hides under it.
+        this.onInsets = () => {
+            this.autoFit = true;
+        };
+        this.container.addEventListener('web:insets', this.onInsets);
         // The D3 svg stays in the DOM (network-view.js is kept unwired);
         // hide it so only the WebGL canvas shows.
         const svg = document.getElementById('network-svg');
@@ -506,6 +512,8 @@ export class NetworkView {
         }
         this.gestureCleanup?.();
         this.gestureCleanup = null;
+        if (this.onInsets) this.container?.removeEventListener('web:insets', this.onInsets);
+        this.onInsets = null;
         this.fitBtn?.remove();
         this.fitBtn = null;
         this.modeBtn?.remove();
@@ -1176,10 +1184,12 @@ export class NetworkView {
         return fitCamera(pts, { fovDeg: this.camera.fov, aspect: this.camera.aspect, pad: FIT_PAD + 0.6 * (this.personScale - 1), topReserve: this.topReserve(), bottomReserve: this.bottomReserve() });
     }
 
-    // Share of the view's height the tool hint covers at the bottom.
+    // Share of the view's height kept clear at the bottom: the tool hint,
+    // or the open Key when it is taller (round 70, webBottomReserve).
     bottomReserve() {
         const h = this.container?.clientHeight || 0;
-        return h > 0 ? Math.min(0.15, BOTTOM_HINT_PX / h) : 0;
+        const legend = this.container?.querySelector('.network-legend.open');
+        return webBottomReserve({ viewPx: h, hintPx: BOTTOM_HINT_PX, legendPx: legend ? legend.offsetHeight : 0 });
     }
 
     // Share of the view's height the Key and 2D/3D buttons cover at the top
