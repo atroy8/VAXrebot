@@ -416,6 +416,8 @@ export function renderLegend() {
         const open = legend.classList.toggle('open');
         toggle.setAttribute('aria-expanded', String(open));
         toggle.textContent = open ? 'Hide key' : 'Key';
+        // Round 70: the web refits above the open Key (network-view-3d.js).
+        container.dispatchEvent(new CustomEvent('web:insets'));
     });
     container.appendChild(toggle);
 }
