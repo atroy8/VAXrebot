@@ -133,6 +133,18 @@ export function spentToolLine(toolId, chips = [], ctx = {}) {
     return `${label} is used up for today. ${next || 'It is back tomorrow.'}`;
 }
 
+// Round 71 playtest fix: a used-up toast names the next tool to use
+// ("Vaccinate is used up for today. Tap a red line to cut it."). If that
+// tool then runs out too, the toast kept giving advice the player could no
+// longer follow. A shown nudge ({ toolId, text }) stays only while the line
+// it would say now is still word for word the same.
+export function nudgeStillTrue(nudge, chips = [], ctx = {}) {
+    if (!nudge || !nudge.toolId || !nudge.text) return false;
+    const chip = chips.find((c) => c.id === nudge.toolId && !c.powerUp);
+    if (!chip || chip.state !== 'spent') return false;
+    return spentToolLine(nudge.toolId, chips, ctx) === nudge.text;
+}
+
 // One chip per tool for the bottom tray.
 // state: 'ready' | 'locked' (not yet available) | 'spent' (daily limit hit)
 //        | 'off' (none on this world: a puzzle level with a limit of 0)
