@@ -37,7 +37,7 @@ import './ui/planet-tint.css';
 import './ui/averted.css';
 import './ui/variants.css';
 import './ui/app-shell.css'; // last: safe areas and native touch feel (round 18)
-import { toolHint, dayBanner, rFellBelowOne, rTick, R_BELOW_ONE_TEXT, shouldAutoPause, toolChips, autoToolForTap, noToolTapHint, idleTapMode, usedUpNudge, spentToolLine, careNudgeStep } from './ui/game-screen-model.js';
+import { toolHint, dayBanner, rFellBelowOne, rTick, R_BELOW_ONE_TEXT, shouldAutoPause, toolChips, autoToolForTap, noToolTapHint, idleTapMode, usedUpNudge, spentToolLine, nudgeStillTrue, careNudgeStep } from './ui/game-screen-model.js';
 import { renderCareBox, flyToCareBox, setCareLayout } from './ui/care-box.js';
 import { careLayout } from './ui/care-box-model.js';
 import { mountShop, renderShop } from './ui/shop.js';
@@ -283,7 +283,9 @@ export class EpidemicSimulator {
                 const chips = this.currentChips();
                 const chip = chips.find((c) => c.id === toolId);
                 if (chip && chip.state === 'spent') {
-                    showNotification(spentToolLine(toolId, chips, this.tapContext()), 'info');
+                    const line = spentToolLine(toolId, chips, this.tapContext());
+                    showNotification(line, 'info');
+                    this.shownNudge = { toolId, text: line };
                     return;
                 }
                 const { reason } = canUseTool(this.gameState, this.tools, toolId, this.difficulty);
@@ -621,6 +623,7 @@ export class EpidemicSimulator {
         if (!this.gameState || this.gameState.gameOver || this.demo) return;
         this.maybeWrapUp();
         if (this.wrapUp || this.gameState.paused) return;
+        this.retireStaleNudge();
         this.releaseUsedUpTool();
         if (allActionsSpent(this.gameState, this.tools, this.difficulty)) this.autoAdvance.start();
     }
@@ -636,7 +639,20 @@ export class EpidemicSimulator {
         if (!chip || chip.state !== 'spent') return;
         this.selectTool(toolId); // deselect
         const nudge = usedUpNudge(toolId, chips, this.tapContext());
-        if (nudge) showNotification(nudge, 'info');
+        if (nudge) {
+            showNotification(nudge, 'info');
+            this.shownNudge = { toolId, text: nudge };
+        }
+    }
+
+    // Round 71: fade a used-up toast whose advice is no longer true (the
+    // tool it points to has run out too, or the spread is over).
+    retireStaleNudge() {
+        const shown = this.shownNudge;
+        if (!shown) return;
+        if (nudgeStillTrue(shown, this.currentChips(), this.tapContext())) return;
+        dismissToast(shown.text);
+        this.shownNudge = null;
     }
 
     // Countdown display on the Next day button; null clears it.
@@ -745,7 +761,12 @@ export class EpidemicSimulator {
         if (!this.wrapUp) {
             const left = actionsRemaining(this.gameState, this.tools, difficulty);
             this.gameState.stats.unusedActions = (this.gameState.stats.unusedActions || 0) + left;
+            // Round 71: the last day the player had a turn. The engine moves
+            // the day counter on before it checks for a loss, so daysUsed
+            // on a lost level is one past the last day anyone could act.
+            this.gameState.stats.lastTurnDay = this.gameState.day;
         }
+        this.shownNudge = null;
         const { spread, outcomes, result } = advanceDay(this.gameState, this.network, {
             scenario: this.currentScenario,
             difficulty,
@@ -887,6 +908,8 @@ export class EpidemicSimulator {
             caseCapFor(this.gameState, this.currentScenario),
             this.currentScenario.goal || null
         );
+        // Round 71: a power-up can end a level mid-day, during a turn.
+        if (result && !this.wrapUp && !this.demo) this.gameState.stats.lastTurnDay = this.gameState.day;
         if (result) this.finishGame(result);
     }
 
