@@ -61,8 +61,9 @@ describe('spentToolLine', () => {
 describe('wiring', () => {
     const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
     it('a tap on a spent chip uses spentToolLine, not the engine limit error', () => {
+        // Round 71: the window grew by two lines (the shown nudge is recorded).
         const at = game.indexOf("toolItem.classList.contains('disabled')");
-        const body = game.slice(at, at + 700);
+        const body = game.slice(at, at + 900);
         expect(body).toMatch(/chip\.state === 'spent'/);
         expect(body).toMatch(/spentToolLine\(toolId, chips, this\.tapContext\(\)\)/);
         expect(body.indexOf('spentToolLine')).toBeLessThan(body.indexOf('canUseTool'));

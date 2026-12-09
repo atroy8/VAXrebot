@@ -8,8 +8,8 @@
 // line is a short reaction plus one concrete tip, picked from what the player
 // actually did:
 //   1. actions left unused at the end of days (UNUSED_ACTIONS_NUDGE or more)
-//   2. a tool in this level's kit, open by the day the level ended, that was
-//      never used (Sever first, then Quarantine, then Vaccinate)
+//   2. a tool in this level's kit, open on a day the player had a turn
+//      (stats.lastTurnDay, round 71), that was never used (Sever first, then Quarantine, then Vaccinate)
 //   3. otherwise the level's lesson (TRY_NEXT), so the tip teaches the idea
 //      the level is built around.
 // Every tip is true to the sim: a cut line, a vaccinated neighbour and a
@@ -47,7 +47,11 @@ export function lossTip(level, stats = {}) {
         const totals = toolUseTotals(stats);
         const kit = toolsOf(level);
         const open = toolOpenDays({ tools: kit, toolDays: level.toolkit?.toolDays }, level.variant?.toolDays);
-        const lastDay = stats.daysUsed || 1;
+        // Round 71: lastTurnDay is the last day the player could act (the
+        // game stamps it). daysUsed is the day counter when the level ended,
+        // one past that on a loss at nightfall, so a tool opening that
+        // morning was blamed though it was never in the player's hands.
+        const lastDay = stats.lastTurnDay || stats.daysUsed || 1;
         for (const tool of TOOL_ORDER) {
             if (kit.includes(tool) && (open[tool] ?? 1) <= lastDay && unusedOf(totals, tool)) return UNUSED_TOOL_TIPS[tool];
         }
