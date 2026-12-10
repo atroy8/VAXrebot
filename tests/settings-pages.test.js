@@ -54,6 +54,7 @@ describe('privacy and support pages (item 9)', () => {
             'galactic-outbreak.prologue-seen.v1': ['seen the story'],
             'vaxrebot-onboarded': ['how-to-play screen'],
             'galactic-outbreak.orbit-hint.v1': ['3D view tip'],
+            'galactic-outbreak.rules-seen.v1': ['new rules have been explained'],
         };
         const files = readdirSync(new URL('../src', import.meta.url), { recursive: true })
             .filter((f) => f.endsWith('.js'));

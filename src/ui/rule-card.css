@@ -1,0 +1,68 @@
+/* Round 72: a new rule, explained the first time it is met in play
+   (src/ui/rule-card.js). A small card at the bottom of the web. */
+.rule-card {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 9; /* over the web, the tool hint, legend, goal pills and buttons (5 to 7) */
+    box-sizing: border-box;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 12px 14px 10px;
+    border-radius: 16px;
+    background: #fffdf7;
+    border: 2px solid var(--kin-400, #ddb94a);
+    box-shadow: 0 4px 0 var(--kin-600, #a8842a), 0 10px 24px rgba(0, 0, 0, 0.35);
+    color: var(--ai-800, #13265a);
+    text-align: left;
+    animation: ruleCardIn 0.28s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.rule-card-out { animation: ruleCardOut 0.2s ease-in forwards; pointer-events: none; }
+@keyframes ruleCardIn {
+    from { opacity: 0; translate: 0 16px; }
+    to { opacity: 1; translate: 0 0; }
+}
+@keyframes ruleCardOut {
+    to { opacity: 0; translate: 0 12px; }
+}
+.rule-card-tag {
+    display: inline-block;
+    margin: 0 0 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--kin-100, #fbf1d2);
+    color: var(--kin-700, #7a5d14);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.rule-card-title {
+    margin: 0 0 4px;
+    font-size: 1.08rem;
+    line-height: 1.25;
+}
+.rule-card-text {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.35;
+}
+.rule-card-ok {
+    display: block;
+    min-width: 96px;
+    min-height: 44px;
+    margin: 6px 0 0 auto;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--ai-700, #1b3a7a);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+    .rule-card, .rule-card-out { animation: none; }
+}
