@@ -477,6 +477,11 @@ export class EpidemicSimulator {
         if (this.currentLevel && this.currentLevel.id === LEVELS[0].id && !this.demo) {
             import('./ui/coach.js').then((m) => m.startCoach(this));
         }
+        // Round 72: a new rule (a puzzle twist or a planet's idea) is
+        // explained in play the first time it is met (src/ui/rule-card.js).
+        if (this.currentLevel && (this.currentLevel.variant || this.currentLevel.mechanics) && !this.demo) {
+            import('./ui/rule-card.js').then((m) => m.startRuleCard(this));
+        }
         addLogEntry(this.gameState.day, `Simulation started for ${this.currentScenario.name}.`, true);
     }
 

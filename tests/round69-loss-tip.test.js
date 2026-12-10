@@ -3,10 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { LEVELS } from '../src/config/levels.js';
-import { toolsOf } from '../src/config/toolkits.js';
+import { toolsOf, toolOpenDays } from '../src/config/toolkits.js';
 import { mentorOutcome } from '../src/config/mentor.js';
 import { TRY_NEXT } from '../src/ui/results-headline.js';
-import { LOSS_REACTIONS, UNUSED_TOOL_TIPS, lossTip, mentorLossLine } from '../src/ui/loss-tip.js';
+import { LOSS_REACTIONS, UNUSED_TOOL_TIPS, LESSON_TIP_TOOL, LESSON_TIP_ALT, lossTip, mentorLossLine } from '../src/ui/loss-tip.js';
 
 const lvl = (id) => LEVELS.find((l) => l.id === id);
 // A run that used every kit tool once: no unused-tool tip applies.
@@ -23,7 +23,12 @@ describe('loss tip', () => {
     it('a busy loss gets the level lesson tip, so the tip teaches the level idea', () => {
         for (const level of LEVELS) {
             const tip = lossTip(level, busy(level));
-            expect(tip, level.id).toBe(TRY_NEXT[level.lessonId]);
+            // Round 72: unless the lesson tip asks for a tool not yet in
+            // hand on day 3, then it is the Sever-only stand-in.
+            const needs = LESSON_TIP_TOOL[level.lessonId];
+            const open = toolOpenDays({ tools: toolsOf(level), toolDays: level.toolkit?.toolDays }, level.variant?.toolDays);
+            const inHand = !needs || (toolsOf(level).includes(needs) && (open[needs] ?? 1) <= 3);
+            expect(tip, level.id).toBe(inHand ? TRY_NEXT[level.lessonId] : LESSON_TIP_ALT[level.lessonId]);
         }
     });
 
@@ -58,7 +63,8 @@ describe('loss tip', () => {
     it('never blames a tool that was not open yet on the day the level ended', () => {
         const level = lvl('mizuho-8'); // Vaccinate opens day 2, Quarantine day 3
         const day1 = { daysUsed: 1, unusedActions: 0, linksSevered: 3, toolUses: {} };
-        expect(lossTip(level, day1)).toBe(TRY_NEXT[level.lessonId]);
+        // Round 72: its lesson tip asks for vaccines, which open on day 2.
+        expect(lossTip(level, day1)).toBe(LESSON_TIP_ALT[level.lessonId]);
         const day2 = { ...day1, daysUsed: 2 };
         expect(lossTip(level, day2)).toBe(UNUSED_TOOL_TIPS.vaccinate);
         // mizuho-3 opens Quarantine on day 2 (variant toolDays).
