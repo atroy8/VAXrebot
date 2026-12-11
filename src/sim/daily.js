@@ -14,6 +14,7 @@
 // scripts/meta-report.mjs and the tests prove it is winnable.
 import { LEVELS } from '../config/levels.js';
 import { mulberry32 } from './rng.js';
+import { variantCallout } from './variants.js';
 
 export const DAILY_PREFIX = 'daily-';
 export const DAILY_NAME = 'Daily Outbreak';
@@ -64,6 +65,21 @@ export function dailyLevel(dateStr, templates = DAILY_TEMPLATES, levels = LEVELS
         tuning: { ...template.tuning },
         toolkit: { ...template.toolkit, tools: [...template.toolkit.tools] },
     };
+}
+
+// Round 73 playtest fix: the Daily borrows a campaign level, and 10 of its
+// 27 templates carry a later planet's idea (hold the line, keep it open,
+// masks, hidden carriers, travellers). The Daily briefing showed only the
+// puzzle variant, so on Dec 10 (Sango hold the line) it never said the
+// goal was to last 7 days. The callout is the campaign's own, but the idea
+// is not always new to a Daily player, so "New: masks" reads "Masks" and
+// "New goal: ..." reads "Goal: ...".
+export function dailyCallout(level) {
+    if (!level) return null;
+    const callout = variantCallout(level.variant || null, level.mechanics || null);
+    if (!callout) return null;
+    const title = callout.title.replace(/^New goal:\s*/, 'Goal: ').replace(/^New:\s*(.)/, (_, c) => c.toUpperCase());
+    return { ...callout, title };
 }
 
 export function isDailyLevel(level) {
