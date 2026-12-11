@@ -870,6 +870,12 @@ export class EpidemicSimulator {
         this.autoAdvance.cancel();
         if (this.selectedTool) this.selectTool(this.selectedTool); // deselect
         this.closeShop();
+        // Round 73 playtest fix: tap advice ("Vaccinate is used up for today.
+        // Tap a red line to cut it.") sat beside the Spread stopped card, with
+        // no red lines left to cut. Once the days fast-forward no tap can
+        // change anything, so the card is the one message left on screen.
+        dismissTapToasts();
+        this.shownNudge = null;
         const screen = document.getElementById('game-screen');
         screen.classList.add('wrapping-up');
         const card = document.createElement('div');
