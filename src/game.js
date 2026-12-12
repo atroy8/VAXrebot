@@ -37,7 +37,7 @@ import './ui/planet-tint.css';
 import './ui/averted.css';
 import './ui/variants.css';
 import './ui/app-shell.css'; // last: safe areas and native touch feel (round 18)
-import { toolHint, dayBanner, rFellBelowOne, rTick, R_BELOW_ONE_TEXT, shouldAutoPause, toolChips, autoToolForTap, noToolTapHint, idleTapMode, usedUpNudge, spentToolLine, nudgeStillTrue, careNudgeStep } from './ui/game-screen-model.js';
+import { toolHint, dayBanner, rFellBelowOne, rTick, R_BELOW_ONE_TEXT, shouldAutoPause, toolChips, autoToolForTap, noToolTapHint, idleTapMode, usedUpNudge, spentToolLine, nudgeStillTrue, careNudgeStep, hudActions } from './ui/game-screen-model.js';
 import { renderCareBox, flyToCareBox, setCareLayout } from './ui/care-box.js';
 import { careLayout } from './ui/care-box-model.js';
 import { mountShop, renderShop } from './ui/shop.js';
@@ -878,6 +878,8 @@ export class EpidemicSimulator {
         this.shownNudge = null;
         const screen = document.getElementById('game-screen');
         screen.classList.add('wrapping-up');
+        const actionsEl = document.getElementById('actions-left');
+        if (actionsEl) actionsEl.textContent = hudActions(0, true);
         const card = document.createElement('div');
         card.className = 'wrapup-card';
         card.setAttribute('role', 'status');
@@ -1192,7 +1194,7 @@ export class EpidemicSimulator {
             cases: this.gameState.stats.totalInfected,
             caseCap: caseCapFor(this.gameState, this.currentScenario),
             r: this.lastR,
-            actionsLeft: actionsRemaining(this.gameState, this.tools, this.difficulty),
+            actionsLeft: hudActions(actionsRemaining(this.gameState, this.tools, this.difficulty), !!this.wrapUp),
             deaths: this.gameState.stats.totalDead || 0,
         });
         renderCareBox(this.network.nodes);
