@@ -8,6 +8,7 @@
 // can be playtested both ways.
 
 import './settings.css';
+import { adsSettingsModel, ADS_NOTE_ON, ADS_NOTE_OFF } from '../monetization/ads-settings.js';
 
 export const PRIVACY_URL = './privacy.html';
 export const SUPPORT_URL = './support.html';
@@ -15,25 +16,42 @@ export const SUPPORT_URL = './support.html';
 export const PUBLIC_PRIVACY_URL = 'https://atroy8.github.io/VAXrebot/privacy.html';
 export const PUBLIC_SUPPORT_URL = 'https://atroy8.github.io/VAXrebot/support.html';
 
-export function settingsMarkup({ adsRemoved, haptics = null }) {
+// Sound switches: Music plus the three layers of the sound pass.
+export const SOUND_SWITCHES = [
+    ['music', 'Music'],
+    ['effects', 'Sound effects'],
+    ['ambience', 'Planet ambience'],
+    ['voices', 'Crowd voices'],
+];
+
+export function settingsMarkup({ adsRemoved, ads = null, haptics = null, gentle = null, sound = null }) {
+    // Round 66: the Ads rows come from adsSettingsModel, so the iOS app never
+    // shows placeholder purchase buttons or the web-only preview switch.
+    const model = ads || adsSettingsModel({ native: false, adsRemoved: adsRemoved === true });
     return `
         <div class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
             <div class="settings-head">
                 <h2 id="settings-title">Settings</h2>
                 <button type="button" class="settings-x" data-act="close" aria-label="Close settings">&times;</button>
             </div>
-            <section class="settings-group">
+            ${
+                model.show
+                    ? `<section class="settings-group">
                 <h3>Ads</h3>
-                <p class="settings-note" data-role="ads-status">${
-                    adsRemoved ? 'Ads are off. Thanks for supporting Galactic Outbreak.' : 'A short ad may play between levels, never during one.'
-                }</p>
-                <button type="button" class="settings-row" data-act="remove-ads">Remove Ads</button>
-                <button type="button" class="settings-row" data-act="restore">Restore purchases</button>
-                <label class="settings-row settings-switch">
+                ${model.note ? `<p class="settings-note" data-role="ads-status">${model.note}</p>` : ''}
+                ${model.removeAds ? '<button type="button" class="settings-row" data-act="remove-ads">Remove Ads</button>' : ''}
+                ${model.restore ? '<button type="button" class="settings-row" data-act="restore">Restore purchases</button>' : ''}
+                ${
+                    model.previewSwitch
+                        ? `<label class="settings-row settings-switch">
                     <span>Preview: pretend Remove Ads is owned</span>
                     <input type="checkbox" data-act="preview-owned" ${adsRemoved ? 'checked' : ''}>
-                </label>
-            </section>
+                </label>`
+                        : ''
+                }
+            </section>`
+                    : ''
+            }
             ${
                 haptics
                     ? `<section class="settings-group">
@@ -42,6 +60,31 @@ export function settingsMarkup({ adsRemoved, haptics = null }) {
                     <span>Vibration</span>
                     <input type="checkbox" data-act="haptics" ${haptics.enabled ? 'checked' : ''}>
                 </label>
+            </section>`
+                    : ''
+            }
+            ${
+                gentle
+                    ? `<section class="settings-group">
+                <h3>Play</h3>
+                <label class="settings-row settings-switch">
+                    <span>Gentle mode</span>
+                    <input type="checkbox" data-act="gentle" ${gentle.enabled ? 'checked' : ''}>
+                </label>
+                <p class="settings-note">Slower spread and one extra use of each tool every day. Stars still count.</p>
+            </section>`
+                    : ''
+            }
+            ${
+                sound
+                    ? `<section class="settings-group">
+                <h3>Sound</h3>${SOUND_SWITCHES.map(
+                    ([key, label]) => `
+                <label class="settings-row settings-switch">
+                    <span>${label}</span>
+                    <input type="checkbox" data-act="sound" data-sound="${key}" ${sound[key] !== false ? 'checked' : ''}>
+                </label>`
+                ).join('')}
             </section>`
                     : ''
             }
@@ -58,7 +101,7 @@ export function settingsMarkup({ adsRemoved, haptics = null }) {
         </div>`;
 }
 
-export function mountSettings({ monetization, haptics = null, onResetProgress, notify = () => {} } = {}) {
+export function mountSettings({ monetization, adsContext = null, haptics = null, gentle = null, audio = null, onResetProgress, notify = () => {} } = {}) {
     if (typeof document === 'undefined' || document.querySelector('.settings-fab')) return null;
 
     const fab = document.createElement('button');
@@ -81,7 +124,10 @@ export function mountSettings({ monetization, haptics = null, onResetProgress, n
         if (backdrop) return;
         backdrop = document.createElement('div');
         backdrop.className = 'settings-backdrop';
-        backdrop.innerHTML = settingsMarkup({ adsRemoved: monetization?.adsRemoved === true, haptics });
+        const sound = audio?.getSoundPrefs ? { ...audio.getSoundPrefs(), music: audio.isMusicEnabled() } : null;
+        const adsRemoved = monetization?.adsRemoved === true;
+        const ads = adsSettingsModel({ ...(adsContext || {}), adsRemoved });
+        backdrop.innerHTML = settingsMarkup({ adsRemoved, ads, haptics, gentle, sound });
         document.body.appendChild(backdrop);
         backdrop.addEventListener('click', (e) => {
             if (e.target === backdrop) return close();
@@ -94,15 +140,15 @@ export function mountSettings({ monetization, haptics = null, onResetProgress, n
             if (act === 'remove-ads' || act === 'restore') {
                 // Inline, inside the sheet, so it never hides behind the backdrop.
                 const status = backdrop.querySelector('[data-role="ads-status"]');
-                const msg = 'Purchases arrive with the App Store version.';
-                if (status) status.textContent = msg;
-                else notify(msg);
+                const msg = ads.purchaseNote;
+                if (msg && status) status.textContent = msg;
+                else if (msg) notify(msg);
             }
             if (act === 'reset') {
                 const btn = e.target.closest('[data-act]');
                 if (!resetArmed) {
                     resetArmed = true;
-                    btn.textContent = 'Tap again to erase all stars and funding';
+                    btn.textContent = 'Tap again to erase all stars and gold';
                 } else {
                     close();
                     onResetProgress?.();
@@ -110,17 +156,25 @@ export function mountSettings({ monetization, haptics = null, onResetProgress, n
             }
         });
         backdrop.addEventListener('change', (e) => {
+            if (e.target.dataset.act === 'gentle') {
+                gentle?.setEnabled(e.target.checked);
+                return;
+            }
             if (e.target.dataset.act === 'haptics') {
                 haptics?.setEnabled(e.target.checked);
+                return;
+            }
+            if (e.target.dataset.act === 'sound') {
+                const key = e.target.dataset.sound;
+                if (key === 'music') audio?.setMusicEnabled(e.target.checked);
+                else audio?.setSoundPref(key, e.target.checked);
                 return;
             }
             if (e.target.dataset.act !== 'preview-owned') return;
             monetization?.setAdsRemoved(e.target.checked);
             const status = backdrop.querySelector('[data-role="ads-status"]');
             if (status) {
-                status.textContent = e.target.checked
-                    ? 'Ads are off. Thanks for supporting Galactic Outbreak.'
-                    : 'A short ad may play between levels, never during one.';
+                status.textContent = e.target.checked ? ADS_NOTE_OFF : ADS_NOTE_ON;
             }
         });
     };

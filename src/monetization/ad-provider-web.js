@@ -8,6 +8,7 @@ const CLOSE_DELAY_MS = 2000;
 
 export function createWebAdProvider({ onRemoveAds, closeDelayMs = CLOSE_DELAY_MS } = {}) {
     return {
+        kind: 'web',
         isAvailable: () => typeof document !== 'undefined',
         showInterstitial() {
             return new Promise((resolve) => {

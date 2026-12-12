@@ -124,8 +124,12 @@ describe('pickAdProvider', () => {
         expect(pickAdProvider({ capacitor: { isNativePlatform: () => false, Plugins: { AdMob: fakePlugin() } }, web })).toBe(web);
     });
 
-    it('uses the web sample in the native app if the plugin is missing', () => {
-        expect(pickAdProvider({ capacitor: { isNativePlatform: () => true, Plugins: {} }, web })).toBe(web);
+    it('shows no ads in the native app if the plugin is missing, never the web sample (round 66)', async () => {
+        const p = pickAdProvider({ capacitor: { isNativePlatform: () => true, Plugins: {} }, web });
+        expect(p).not.toBe(web);
+        expect(p.kind).toBe('none');
+        expect(p.isAvailable()).toBe(false);
+        expect(await p.showInterstitial()).toBe(false);
     });
 
     it('uses AdMob inside the iOS app', () => {
