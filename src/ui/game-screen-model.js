@@ -420,3 +420,10 @@ export function careNudgeStep(care, today, seen = {}) {
     if (seen.open) return null;
     return { kind: 'open', text: seen.waiting ? careOpenLine(care) : careNudgeLine(care, today) };
 }
+
+// Round 74 playtest fix: while Spread stopped fast-forwards the last days,
+// the HUD showed a fresh day's moves ("Actions 7") under a card that says
+// no tap can change anything. It shows a dash instead.
+export function hudActions(actionsLeft, wrapUp = false) {
+    return wrapUp ? '\u2013' : actionsLeft;
+}
