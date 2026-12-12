@@ -3,6 +3,7 @@
 // No game logic here; callers pass plain data.
 import { formatR, rTone, rExplainer, rScalePos } from './game-screen-model.js';
 import { spriteFor } from '../sprites.js';
+import { applyKeyState } from './key-toggle.js';
 import { toolChips, trayChips, shopCanBuy, lossReason, titleClass } from './game-screen-model.js';
 import { POWER_UPS } from '../economy.js';
 import { trayLayout } from './tray-fit.js';
@@ -412,10 +413,10 @@ export function renderLegend() {
     toggle.className = 'legend-toggle';
     toggle.textContent = 'Key';
     toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Show key');
     toggle.addEventListener('click', () => {
         const open = legend.classList.toggle('open');
-        toggle.setAttribute('aria-expanded', String(open));
-        toggle.textContent = open ? 'Hide key' : 'Key';
+        applyKeyState({ toggle, legend, playArea: container.closest('.play-area'), open });
         // Round 70: the web refits above the open Key (network-view-3d.js).
         container.dispatchEvent(new CustomEvent('web:insets'));
     });
