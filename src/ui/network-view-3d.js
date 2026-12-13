@@ -148,7 +148,9 @@ const FIT_PAD = 1.2;
 export const TOP_BUTTONS_PX = 54;
 // Strip kept clear at the bottom of the web for the one-line tool hint
 // (10 px from the edge, about 34 px tall), in CSS px. Round 33.
-export const BOTTOM_HINT_PX = 48;
+// Round 75: 72, so a two-line toast (about 67 px, the usual tap advice)
+// fits there too instead of covering the bottom row of faces.
+export const BOTTOM_HINT_PX = 72;
 
 // Link ribbon widths and colour keys come from link-style.js.
 const LINK_COLORS = {

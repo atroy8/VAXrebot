@@ -225,9 +225,14 @@ export function showDayBanner({ text, tone = 'calm' }) {
     // Restart the CSS animation on every day.
     void el.offsetWidth;
     el.hidden = false;
+    // Round 75: the banner and the bonus goal pills share the slot between
+    // the Key and 2D/3D buttons, and the pills hid the night's news. The
+    // pills step aside while the banner is up.
+    el.parentElement?.classList?.add('day-banner-up');
     clearTimeout(showDayBanner.timer);
     showDayBanner.timer = setTimeout(() => {
         el.hidden = true;
+        el.parentElement?.classList?.remove('day-banner-up');
     }, 1900);
 }
 
