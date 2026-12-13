@@ -15,7 +15,10 @@
     padding: 0;
     list-style: none;
     pointer-events: none;
+    transition: opacity 0.2s ease;
 }
+/* Round 75: the pills step aside while the day banner is up (same slot). */
+.day-banner-up .goal-strip { opacity: 0; }
 .goal-pill {
     display: inline-flex;
     align-items: center;
