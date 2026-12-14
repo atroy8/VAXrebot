@@ -106,16 +106,16 @@ describe('adsSettingsModel', () => {
 
     it('the game wires the model from the real platform and provider', () => {
         const game = read('src/game.js');
-        expect(game).toMatch(/adsContext: adsContextFrom\(\{\s*capacitor: [^,]*window\.Capacitor[^,]*,\s*provider: this\.adProvider,/);
+        // Round 76: a function, read on every open of Settings.\n        expect(game).toMatch(/adsContext: \(\) =>\s*adsContextFrom\(\{\s*capacitor: [^,]*window\.Capacitor[^,]*,\s*provider: this\.adProvider,/);
     });
 
     it('adsContextFrom only calls ads live when the AdMob SDK is really in the app', () => {
         const admob = { kind: 'admob' };
         const cap = (available) => ({ isNativePlatform: () => true, isPluginAvailable: (n) => n === 'AdMob' && available });
-        expect(adsContextFrom({ capacitor: undefined, provider: { kind: 'web' } })).toEqual({ native: false, adsLive: false, purchasesLive: false });
+        expect(adsContextFrom({ capacitor: undefined, provider: { kind: 'web' } })).toEqual({ native: false, adsLive: false, purchasesLive: false, privacyOptions: false });
         // Registered but not compiled in: the first TestFlight builds.
-        expect(adsContextFrom({ capacitor: cap(false), provider: admob })).toEqual({ native: true, adsLive: false, purchasesLive: false });
-        expect(adsContextFrom({ capacitor: cap(true), provider: admob })).toEqual({ native: true, adsLive: true, purchasesLive: false });
+        expect(adsContextFrom({ capacitor: cap(false), provider: admob })).toEqual({ native: true, adsLive: false, purchasesLive: false, privacyOptions: false });
+        expect(adsContextFrom({ capacitor: cap(true), provider: admob })).toEqual({ native: true, adsLive: true, purchasesLive: false, privacyOptions: false });
         expect(adsContextFrom({ capacitor: cap(true), provider: admob, purchasesLive: true }).purchasesLive).toBe(true);
         // Purchases never count as live in a browser.
         expect(adsContextFrom({ capacitor: undefined, purchasesLive: true }).purchasesLive).toBe(false);

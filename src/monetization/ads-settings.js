@@ -22,7 +22,9 @@ export const WEB_PURCHASE_NOTE = 'Purchases arrive with the App Store version.';
 // adsLive: a real ad network is wired (the AdMob provider, not the web sample).
 // purchasesLive: a purchase provider can sell and restore Remove Ads.
 // adsRemoved: the player owns Remove Ads (or the web preview pretends so).
-export function adsSettingsModel({ native = false, adsLive = false, purchasesLive = false, adsRemoved = false } = {}) {
+// privacyOptions: Google's consent tool says this player must be able to
+//   change their ad consent (round 76), so the app offers "Ad privacy choices".
+export function adsSettingsModel({ native = false, adsLive = false, purchasesLive = false, adsRemoved = false, privacyOptions = false } = {}) {
     if (!native) {
         return {
             show: true,
@@ -31,6 +33,7 @@ export function adsSettingsModel({ native = false, adsLive = false, purchasesLiv
             restore: true,
             previewSwitch: true,
             purchaseNote: WEB_PURCHASE_NOTE,
+            privacyOptions: false,
         };
     }
     const removeAds = purchasesLive && !adsRemoved;
@@ -38,13 +41,16 @@ export function adsSettingsModel({ native = false, adsLive = false, purchasesLiv
     // An owned Remove Ads always earns its thank-you line, even if the ad SDK
     // is missing in this build, so a buyer never wonders where it went.
     const note = adsRemoved ? ADS_NOTE_OFF : adsLive ? ADS_NOTE_ON : null;
+    // The row reopens Google's form, so it only shows while ads can play.
+    const privacy = adsLive && !adsRemoved && privacyOptions === true;
     return {
-        show: Boolean(note || removeAds || restore),
+        show: Boolean(note || removeAds || restore || privacy),
         note,
         removeAds,
         restore,
         previewSwitch: false,
         purchaseNote: null,
+        privacyOptions: privacy,
     };
 }
 
@@ -63,5 +69,11 @@ export function adsContextFrom({ capacitor, provider, purchasesLive = false } = 
         native = false;
         sdk = false;
     }
-    return { native, adsLive: native && sdk && provider?.kind === 'admob', purchasesLive: native && purchasesLive === true };
+    const adsLive = native && sdk && provider?.kind === 'admob';
+    return {
+        native,
+        adsLive,
+        purchasesLive: native && purchasesLive === true,
+        privacyOptions: adsLive && provider?.privacyOptionsRequired === true,
+    };
 }
