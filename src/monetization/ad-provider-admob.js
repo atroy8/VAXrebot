@@ -16,6 +16,7 @@
 // stalls, the game moves on instead of freezing on the results screen.
 
 import { AD_CONFIG } from '../config/ads.js';
+import { gatherConsent } from './ad-consent.js';
 
 export const ADMOB_EVENTS = Object.freeze({
     Dismissed: 'interstitialAdDismissed',
@@ -35,6 +36,11 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
     let ready = false; // an interstitial is loaded and waiting
     let loading = null;
     let personalized = false;
+    // Round 76: Google consent. With requestConsent on, no ad is requested
+    // until Google's consent tool says ads may be requested.
+    let consentAllows = !config.requestConsent;
+    let privacyOptionsRequired = false;
+    let sdkStarted = false;
 
     async function setup() {
         await plugin.initialize({
@@ -42,6 +48,7 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
             maxAdContentRating: config.maxAdContentRating,
             tagForChildDirectedTreatment: config.tagForChildDirectedTreatment,
         });
+        sdkStarted = true;
         if (config.requestTracking && plugin.trackingAuthorizationStatus) {
             let { status } = await plugin.trackingAuthorizationStatus();
             if (status === 'notDetermined' && plugin.requestTrackingAuthorization) {
@@ -50,12 +57,21 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
             }
             personalized = status === 'authorized';
         }
+        if (config.requestConsent) {
+            const consent = await gatherConsent(plugin, {
+                timeoutMs: config.consentTimeoutMs ?? 10000,
+                formTimeoutMs: config.consentFormTimeoutMs ?? 120000,
+            });
+            consentAllows = consent.canRequestAds;
+            privacyOptionsRequired = consent.privacyOptionsRequired;
+        }
+        return consentAllows;
     }
 
     function init() {
         if (!initPromise) {
             initPromise = setup()
-                .then(() => true)
+                .then((allowed) => allowed === true)
                 .catch(() => false);
             initPromise.then((ok) => {
                 if (ok) preload();
@@ -66,6 +82,7 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
 
     function preload() {
         if (ready) return Promise.resolve(true);
+        if (!consentAllows) return Promise.resolve(false);
         if (loading) return loading;
         const request = plugin
             .prepareInterstitial({
@@ -105,12 +122,43 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
         get personalized() {
             return personalized;
         },
+        // True once Google says this player must be able to change their ad
+        // consent later. Settings then shows "Ad privacy choices".
+        get privacyOptionsRequired() {
+            return privacyOptionsRequired;
+        },
+        get consentAllowsAds() {
+            return consentAllows;
+        },
+        // Reopens Google's form from Settings. Afterwards the consent is read
+        // again, so a player who withdraws consent sees no more ads.
+        async showPrivacyOptions() {
+            if (!plugin || typeof plugin.showPrivacyOptionsForm !== 'function') return false;
+            try {
+                await plugin.showPrivacyOptionsForm();
+            } catch {
+                return false;
+            }
+            if (config.requestConsent && typeof plugin.requestConsentInfo === 'function') {
+                const consent = await gatherConsent(
+                    { requestConsentInfo: () => plugin.requestConsentInfo() },
+                    { timeoutMs: config.consentTimeoutMs ?? 10000 }
+                );
+                consentAllows = consent.canRequestAds;
+                privacyOptionsRequired = consent.privacyOptionsRequired;
+                if (!consentAllows) ready = false;
+            }
+            return true;
+        },
         isAvailable: () => !!plugin,
         init,
         preload,
         async showInterstitial() {
             if (!plugin) return false;
-            if (!(await init())) return false;
+            await init();
+            // Consent can change in Settings after launch, so it is read
+            // here, not from the cached init result.
+            if (!sdkStarted || !consentAllows) return false;
             if (!ready && !(await preload())) return false;
             ready = false;
             const { closed, cleanup } = waitForClose();

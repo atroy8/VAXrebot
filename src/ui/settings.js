@@ -9,6 +9,7 @@
 
 import './settings.css';
 import { adsSettingsModel, ADS_NOTE_ON, ADS_NOTE_OFF } from '../monetization/ads-settings.js';
+import { PRIVACY_OPTIONS_LABEL } from '../monetization/ad-consent.js';
 
 export const PRIVACY_URL = './privacy.html';
 export const SUPPORT_URL = './support.html';
@@ -41,6 +42,7 @@ export function settingsMarkup({ adsRemoved, ads = null, haptics = null, gentle 
                 ${model.note ? `<p class="settings-note" data-role="ads-status">${model.note}</p>` : ''}
                 ${model.removeAds ? '<button type="button" class="settings-row" data-act="remove-ads">Remove Ads</button>' : ''}
                 ${model.restore ? '<button type="button" class="settings-row" data-act="restore">Restore purchases</button>' : ''}
+                ${model.privacyOptions ? `<button type="button" class="settings-row" data-act="ad-privacy">${PRIVACY_OPTIONS_LABEL}</button>` : ''}
                 ${
                     model.previewSwitch
                         ? `<label class="settings-row settings-switch">
@@ -101,7 +103,7 @@ export function settingsMarkup({ adsRemoved, ads = null, haptics = null, gentle 
         </div>`;
 }
 
-export function mountSettings({ monetization, adsContext = null, haptics = null, gentle = null, audio = null, onResetProgress, notify = () => {} } = {}) {
+export function mountSettings({ monetization, adsContext = null, onAdPrivacy = null, haptics = null, gentle = null, audio = null, onResetProgress, notify = () => {} } = {}) {
     if (typeof document === 'undefined' || document.querySelector('.settings-fab')) return null;
 
     const fab = document.createElement('button');
@@ -126,7 +128,10 @@ export function mountSettings({ monetization, adsContext = null, haptics = null,
         backdrop.className = 'settings-backdrop';
         const sound = audio?.getSoundPrefs ? { ...audio.getSoundPrefs(), music: audio.isMusicEnabled() } : null;
         const adsRemoved = monetization?.adsRemoved === true;
-        const ads = adsSettingsModel({ ...(adsContext || {}), adsRemoved });
+        // Round 76: adsContext may be a function, read on every open, because
+        // Google's consent answer arrives after the game has started.
+        const context = typeof adsContext === 'function' ? adsContext() : adsContext;
+        const ads = adsSettingsModel({ ...(context || {}), adsRemoved });
         backdrop.innerHTML = settingsMarkup({ adsRemoved, ads, haptics, gentle, sound });
         document.body.appendChild(backdrop);
         backdrop.addEventListener('click', (e) => {
@@ -136,6 +141,12 @@ export function mountSettings({ monetization, adsContext = null, haptics = null,
             if (act === 'replay-story') {
                 close();
                 window.dispatchEvent(new CustomEvent('prologue:replay'));
+            }
+            if (act === 'ad-privacy') {
+                // Google's form is a native screen over the app: close the sheet first.
+                close();
+                Promise.resolve(onAdPrivacy?.()).catch(() => {});
+                return;
             }
             if (act === 'remove-ads' || act === 'restore') {
                 // Inline, inside the sheet, so it never hides behind the backdrop.
