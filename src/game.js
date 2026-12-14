@@ -176,11 +176,15 @@ export class EpidemicSimulator {
             audio: this.audio,
             // Round 66: inside the iOS app, Settings only offers what works.
             // purchasesLive: roadmap item 12 (RevenueCat or StoreKit) turns it on.
-            adsContext: adsContextFrom({
-                capacitor: typeof window !== 'undefined' ? window.Capacitor : undefined,
-                provider: this.adProvider,
-                purchasesLive: false,
-            }),
+            // Round 76: read on every open, so the Ad privacy choices row
+            // appears once Google's consent answer is in.
+            adsContext: () =>
+                adsContextFrom({
+                    capacitor: typeof window !== 'undefined' ? window.Capacitor : undefined,
+                    provider: this.adProvider,
+                    purchasesLive: false,
+                }),
+            onAdPrivacy: () => this.adProvider.showPrivacyOptions?.(),
             notify: (msg) => showNotification(msg, 'info'),
             onResetProgress: () => {
                 this.save = resetSave(this.storage);

@@ -87,13 +87,16 @@ In Xcode: click App in the left bar, Signing and Capabilities, tick Automaticall
 1. apps.admob.com, sign up. Apps, Add app, iOS. "Is the app listed on a supported app store?" No (for now). Name: `Galactic Outbreak`.
 2. Copy the **App ID** (looks like `ca-app-pub-1234567890123456~1234567890`).
 3. Ad units, Add ad unit, **Interstitial**. Name: `Between levels`. Copy the **ad unit ID** (looks like `ca-app-pub-1234567890123456/1234567890`).
-4. App settings: set the maximum ad content rating to **G**. Blocking controls: block categories you do not want next to a game about health (for example gambling, dating, and sensitive health claims).
-5. In the repo, ask Claude (or do it yourself) to:
+4. **Privacy and messaging** (left menu), European regulations, Create message. Pick the app, add the privacy policy URL from `listing/privacy-policy-url.txt`, keep Google's default choices (Consent and Do not consent), and Publish. Do the same under US states regulations. The game asks Google's consent tool before any ad (round 76, `src/monetization/ad-consent.js`): players in the regions that need it see this message once, a refusal means the game never requests an ad, and Settings then shows an **Ad privacy choices** row to change the answer. Without a published message, players in those regions get no ads at all.
+5. App settings: set the maximum ad content rating to **G**. Blocking controls: block categories you do not want next to a game about health (for example gambling, dating, and sensitive health claims).
+6. In the repo, ask Claude (or do it yourself) to:
    - run `npm install @capacitor-community/admob` then `npm run build:ios`;
    - in `ios/App/App/Info.plist` add the key `GADApplicationIdentifier` with the App ID, and replace the `SKAdNetworkItems` list with Google's current list (AdMob iOS quick start, "Update your Info.plist");
    - in `src/config/ads.js` set `interstitialIdIos` to the ad unit ID and `isTesting` to `false` (leave both alone for TestFlight builds: the test unit is safe and real ads must not be clicked by testers);
-   - check the two event names in `ADMOB_EVENTS` (`src/monetization/ad-provider-admob.js`) against the installed plugin version.
-6. After the app is live on the store, come back to AdMob, App settings, and link the app to its store listing. Add an `app-ads.txt` file at the root of the marketing site with the line AdMob shows you.
+   - check the two event names in `ADMOB_EVENTS` (`src/monetization/ad-provider-admob.js`) against the installed plugin version;
+   - check that the plugin's consent calls are still named `requestConsentInfo`, `showConsentForm` and `showPrivacyOptionsForm`, and that their answers carry `status`, `isConsentFormAvailable`, `canRequestAds` and `privacyOptionsRequirementStatus` (`src/monetization/ad-consent.js` reads them; if the plugin has none of them, no ad is ever requested).
+7. Check the European message once on a test iPhone. Google's consent tool can pretend the phone is in the EEA ("debug geography" with your test device id); ask Claude to pass that option to `requestConsentInfo` for one TestFlight build only, then take it out. A US phone without it should see no message.
+8. After the app is live on the store, come back to AdMob, App settings, and link the app to its store listing. Add an `app-ads.txt` file at the root of the marketing site with the line AdMob shows you.
 
 The tracking prompt. The app is set to never show it (`requestTracking: false`), and every ad is non-personalized. This is the simplest and most private choice and the listing is written for it. If you later want personalized ads, set `requestTracking: true`. The prompt then reads:
 

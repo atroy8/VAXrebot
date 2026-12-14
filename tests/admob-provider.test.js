@@ -14,6 +14,9 @@ function fakePlugin({ failLoad = false, failShow = false, closeWith = 'dismiss',
             plugin.calls.push(['initialize', opts]);
         }),
         trackingAuthorizationStatus: vi.fn(async () => ({ status: plugin.trackingStatus })),
+        // Round 76: Google consent. A player outside the regions that need a
+        // consent message: no form, ads allowed.
+        requestConsentInfo: vi.fn(async () => ({ status: 'NOT_REQUIRED', isConsentFormAvailable: false, canRequestAds: true, privacyOptionsRequirementStatus: 'NOT_REQUIRED' })),
         requestTrackingAuthorization: vi.fn(async () => {
             plugin.trackingStatus = 'authorized';
         }),
