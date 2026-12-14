@@ -2,6 +2,8 @@
 
 A checklist for Adam, from "no Apple account" to "submitted for review". Do the steps in order. Each says where to click and what to paste.
 
+**The first version ships with no ads and no purchases** (Adam's choice, December 14, 2026; `adsInStoreVersion: false` in `src/config/ads.js`). For it, skip the Paid Apps Agreement in step 2 and all of steps 7 and 8. They are kept here for the later update that adds ads and Remove Ads.
+
 ## Where things stand
 
 Done in the repo, no account needed:
@@ -18,8 +20,8 @@ Done in the repo, no account needed:
 
 Not done, because each needs an account or a Mac:
 
-- **The AdMob plugin is not installed.** Step 7.
-- **The Remove Ads purchase is not wired.** Inside the app the Remove Ads and Restore purchases rows stay hidden until it is (on the web preview they show the line "Purchases arrive with the App Store version."). The listing and review notes promise Remove Ads, so step 8 must be finished before step 12.
+- **The AdMob plugin is not installed.** Step 7, for the later update. The first version does not need it.
+- **The Remove Ads purchase is not wired.** Inside the app the Remove Ads and Restore purchases rows stay hidden until it is (on the web preview they show the line "Purchases arrive with the App Store version."). The first version's listing and review notes promise no ads and no purchases, so step 8 waits for the later update too.
 - Nothing here has been built with Xcode or run on an iPhone. The project was generated on Linux. Expect small fixes on the first build.
 
 ## 1. Join the Apple Developer Program
@@ -33,7 +35,7 @@ Not done, because each needs an account or a Mac:
 
 1. appstoreconnect.apple.com, Business (it was called Agreements, Tax, and Banking).
 2. Accept the **Free Apps Agreement**.
-3. Accept the **Paid Apps Agreement** and fill in bank and tax forms. Remove Ads is a paid in-app purchase, and it cannot be tested or sold until this shows Active.
+3. Later update only: accept the **Paid Apps Agreement** and fill in bank and tax forms. Remove Ads is a paid in-app purchase, and it cannot be tested or sold until this shows Active. The free first version needs only the Free Apps Agreement.
 
 ## 3. Register the bundle id
 
@@ -84,6 +86,9 @@ In Xcode: click App in the left bar, Signing and Capabilities, tick Automaticall
 
 ## 7. AdMob (ads)
 
+Later update only. Skip this step for the first version.
+
+
 1. apps.admob.com, sign up. Apps, Add app, iOS. "Is the app listed on a supported app store?" No (for now). Name: `Galactic Outbreak`.
 2. Copy the **App ID** (looks like `ca-app-pub-1234567890123456~1234567890`).
 3. Ad units, Add ad unit, **Interstitial**. Name: `Between levels`. Copy the **ad unit ID** (looks like `ca-app-pub-1234567890123456/1234567890`).
@@ -106,6 +111,9 @@ That text lives in `ios/App/App/Info.plist` under `NSUserTrackingUsageDescriptio
 
 ## 8. Remove Ads (the in-app purchase)
 
+Later update only. Skip this step for the first version.
+
+
 1. App Store Connect, your app, Monetization, In-App Purchases, the plus button.
 2. Type: **Non-Consumable**. Reference name: `Remove Ads`. Product ID: `remove_ads`.
 3. Price: your choice (2.99 US dollars is a common price for this).
@@ -117,7 +125,7 @@ That text lives in `ios/App/App/Info.plist` under `NSUserTrackingUsageDescriptio
 7. Ask Claude to wire it. What has to happen in code: a purchase plugin is added, the Remove Ads row in `src/ui/settings.js` starts the purchase, Restore purchases calls restore, and on success both call `monetization.setAdsRemoved(true)`. The entitlement is also checked on launch. Everything after that already works: the pacing stops asking for ads.
 8. Test with a sandbox account: App Store Connect, Users and Access, Sandbox, Test Accounts, add one. On the iPhone: Settings, Developer, Sandbox Apple Account.
 
-Do not submit (step 12) until tapping Remove Ads opens Apple's purchase sheet.
+In the update that adds Remove Ads, do not submit (step 12) until tapping Remove Ads opens Apple's purchase sheet.
 
 ## 9. First TestFlight build
 
@@ -138,8 +146,9 @@ Check these, on the newest iPhone you can find and on a small one if possible:
 - Airplane mode: the game still plays from start to finish.
 - Privacy policy and Help and support open in Safari.
 - Close the app, open it again: progress is still there.
-- After two finished levels a test ad appears between levels, and never during one (after step 7).
-- Remove Ads opens the purchase sheet, the sandbox purchase works, ads stop, and Restore purchases works after deleting and reinstalling (after step 8).
+- First version: no ad ever appears, and Settings has no Ads section.
+- Later update only: after two finished levels a test ad appears between levels, and never during one (after step 7).
+- Later update only: Remove Ads opens the purchase sheet, the sandbox purchase works, ads stop, and Restore purchases works after deleting and reinstalling (after step 8).
 - The "Preview: pretend Remove Ads is owned" switch is NOT in Settings in the app (it is web only).
 
 ## 11. Fill in the store page
@@ -160,7 +169,7 @@ App Store Connect, your app, the version under iOS App (1.0).
 | App Review Information, Sign-in required | untick |
 | App Review Information, Notes | `listing/review-notes.txt` |
 | App Review Information, contact | your name, phone and email |
-| In-App Purchases (on the version page) | add `remove_ads` so it is reviewed with the app |
+| In-App Purchases (on the version page) | first version: none. Later update: add `remove_ads` so it is reviewed with the app |
 
 Then, under General and Trust and Safety:
 
@@ -178,7 +187,7 @@ The app icon comes from the build. The 1024 px master is `icon/app-icon-1024.png
 
 ## 12. Submit for review
 
-1. Before you press the button: step 7 and step 8 are finished, `isTesting` is `false` in `src/config/ads.js`, and a new build with those changes has been through step 9 and step 10.
+1. Before you press the button: the build you picked has been through step 9 and step 10. For the later update with ads, also: step 7 and step 8 are finished, `adsInStoreVersion` is `true` and `isTesting` is `false` in `src/config/ads.js`, the listing, review notes, privacy label and privacy page are redone for ads, and a new build with those changes has been through step 9 and step 10.
 2. On the version page press Add for Review, then Submit to App Review.
 3. Choose "Manually release this version" so you decide the day.
 4. Review usually takes one to three days. If it is rejected, the message says which rule and what they saw. Paste it to Claude and fix that one thing: a rejection is normal and not a mark against the account.

@@ -10,6 +10,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { AD_POLICY, createAdState, recordLevelFinished, shouldShowInterstitial } from '../src/monetization/ad-policy.js';
 import { createMonetization } from '../src/monetization/monetization.js';
+import { AD_CONFIG } from '../src/config/ads.js';
 import { createMemoryBackend } from '../src/save.js';
 import { describeGoal } from '../src/sim/goals.js';
 
@@ -91,7 +92,7 @@ describe('results buttons pass replay where the player plays the same level agai
     });
 
     it('the review notes and release checklist say so', () => {
-        expect(read('store/listing/review-notes.txt')).toContain('Try again, Replay and Retry this web never show one.');
+        if (AD_CONFIG.adsInStoreVersion) expect(read('store/listing/review-notes.txt')).toContain('Try again, Replay and Retry this web never show one.');
         expect(read('store/RELEASE.md')).toContain('never on Try again, Replay or Retry this web');
     });
 

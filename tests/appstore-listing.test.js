@@ -92,8 +92,14 @@ describe('store listing is true to the game', () => {
     });
 
     it('is honest about ads, deaths and medical advice, and never says Kids', () => {
-        expect(description).toMatch(/ads between levels, never during one/);
-        expect(description).toContain('Remove Ads');
+        if (AD_CONFIG.adsInStoreVersion) {
+            expect(description).toMatch(/ads between levels, never during one/);
+            expect(description).toContain('Remove Ads');
+        } else {
+            // Ad-free first version (Dec 14 2026): promise no ads and no purchases.
+            expect(description).toContain('no ads and no in-app purchases');
+            expect(description).not.toContain('Remove Ads');
+        }
         expect(description).toMatch(/can die/);
         expect(description).toContain('not medical advice');
         expect(description).toContain('Plays offline');
@@ -103,6 +109,14 @@ describe('store listing is true to the game', () => {
 
     it('review notes describe the ad pacing the code enforces', () => {
         const notes = field('review-notes.txt');
+        expect(notes).toMatch(/NO LOGIN/);
+        if (!AD_CONFIG.requestTracking) expect(notes).toContain('does not show the App Tracking Transparency prompt');
+        if (!AD_CONFIG.adsInStoreVersion) {
+            // Ad-free first version: no ad pacing, no product to review.
+            expect(notes).toContain('NO ADS, NO PURCHASES, NO TRACKING.');
+            expect(notes).not.toMatch(/Remove Ads|Restore purchases|remove_ads|interstitial/);
+            return;
+        }
         expect(AD_POLICY.minLevelsBeforeFirstAd).toBe(2);
         expect(AD_POLICY.levelsBetweenAds).toBe(2);
         expect(notes).toContain('finished two levels');

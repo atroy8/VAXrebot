@@ -35,12 +35,12 @@ Apple rewords this form from time to time. If a question below is missing or new
 | Unrestricted Web Access | No | Privacy and support open in Safari, outside the app. |
 | User-Generated Content (if asked) | No | |
 | Messaging or Chat (if asked) | No | |
-| Advertising (if asked) | Yes | Interstitial ads between levels in the free version. |
+| Advertising (if asked) | No | The first App Store version has no ads. Change this to Yes in the update that adds them. |
 | Parental controls or age assurance (if asked) | No | |
-| Made for Kids | No | Third-party ads are planned. See `categories.md`. |
+| Made for Kids | No | Third-party ads are planned for a later update, and the game links out to Safari. See `categories.md`. |
 
 ## What rating to expect
 
 "Infrequent or Mild" for Medical or Treatment Information and for Mature or Suggestive Themes puts the game above the lowest band. Expect 12+ on the older scale or 13+ on the current one. App Store Connect shows the result before you save. That rating is fine for this game and matches the privacy policy, which says it is not directed to children under 13.
 
-Also set the ad content filter to match: `src/config/ads.js` already asks AdMob for ads rated General, and in the AdMob console set the app's maximum ad content rating to G (step 7 of `RELEASE.md`).
+When ads are added in a later update, set the ad content filter to match: `src/config/ads.js` already asks AdMob for ads rated General, and in the AdMob console set the app's maximum ad content rating to G (step 7 of `RELEASE.md`).

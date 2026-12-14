@@ -20,6 +20,13 @@
 export const ADMOB_TEST_INTERSTITIAL_IOS = 'ca-app-pub-3940256099942544/4411468910';
 
 export const AD_CONFIG = Object.freeze({
+    // The first App Store version ships with no ads and no purchases (Adam's
+    // choice, Dec 14 2026). The ad and Remove Ads code stays in the repo and
+    // stays dormant: without the AdMob plugin no ad is ever requested and
+    // Settings shows no Ads section. Set this to true in the update that
+    // installs the plugin and wires Remove Ads; the store listing, review
+    // notes and privacy pages are tested against it.
+    adsInStoreVersion: false,
     interstitialIdIos: ADMOB_TEST_INTERSTITIAL_IOS,
     isTesting: true,
     maxAdContentRating: 'General',

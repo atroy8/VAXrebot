@@ -85,9 +85,11 @@ describe('privacy and support pages describe the app as it is now', () => {
     it('says storage is local, and that ads and purchases belong to the iPhone app', () => {
         expect(privacy).toContain('on your device');
         expect(privacy).toContain('plays offline');
-        expect(privacy).toContain('the web version shows no real ads');
-        expect(privacy).toContain('Purchases exist only in the iPhone app');
-        expect(support).toContain('The web version has none.');
+        // Ad-free first version (Dec 14 2026): neither the app nor the web has ads or purchases yet.
+        expect(privacy).toContain('Galactic Outbreak has no ads today, in the iPhone app or on the web.');
+        expect(privacy).toContain('This policy will be updated before that version is released.');
+        expect(privacy).toContain('There are no purchases in Galactic Outbreak today.');
+        expect(support).toContain('with no ads and no purchases, in the iPhone app and on the web.');
     });
 
     it('names the newer things the save holds', () => {

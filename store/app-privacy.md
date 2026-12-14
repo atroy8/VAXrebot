@@ -2,15 +2,26 @@
 
 App Store Connect, your app, Trust and Safety, App Privacy, Get Started.
 
-There is one label per app, and it must cover everything the app can do for any user. So the label describes the free version with ads. Players who buy Remove Ads see less collection than the label says, which is allowed. Section 3 says what to tell a player who asks.
+## The first App Store version: no ads, no purchases
 
-Check Google's own page before you submit, because the list of what the AdMob SDK collects changes: search for "Google Mobile Ads SDK Apple App Store data disclosure". If you use RevenueCat, also read its page "Apple App Privacy" for the purchase part.
+`src/config/ads.js` has `adsInStoreVersion: false`, the AdMob plugin is not installed and there is no purchase. So for the first version:
+
+- "Do you or your third-party partners collect data from this app?": **No**.
+- The label then reads **Data Not Collected**. Nothing else to fill in.
+
+Sections 2 and 3 are for the later update that adds ads and Remove Ads. Redo the label from them before that update is submitted, because a label must cover everything the app can do.
+
+## For the update with ads
+
+There is one label per app, and it must cover everything the app can do for any user. So the label then describes the free version with ads. Players who buy Remove Ads see less collection than the label says, which is allowed. Section 3 says what to tell a player who asks.
+
+Check Google's own page before you submit that update, because the list of what the AdMob SDK collects changes: search for "Google Mobile Ads SDK Apple App Store data disclosure". If you use RevenueCat, also read its page "Apple App Privacy" for the purchase part.
 
 ## 1. What the game itself collects
 
 Nothing. The game has no accounts, no analytics and no server. Progress and settings are saved on the device only (the full list is in the privacy policy). Without ads the honest answer to "Do you or your third-party partners collect data from this app?" would be No.
 
-## 2. The free version with AdMob, as the code is set today
+## 2. The free version with AdMob, once the plugin is installed
 
 `src/config/ads.js` has `requestTracking: false`. The app never shows Apple's tracking prompt, never reads the advertising identifier, and asks for non-personalized ads only.
 
