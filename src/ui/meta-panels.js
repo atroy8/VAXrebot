@@ -7,6 +7,7 @@ import { UPGRADES } from '../config/upgrades.js';
 import { GOAL_FUNDING, goalsFor, goalPips } from '../sim/goals.js';
 import { clearBadge } from '../meta.js';
 import { shopIcon, COIN } from './shop-icons.js';
+import { gentleWhat } from '../config/gentle.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -74,7 +75,7 @@ export function levelMetaLine(level, save) {
 export function gentleOfferMarkup() {
     return `<div class="gentle-offer" role="note">
         <strong>Want a gentler outbreak?</strong>
-        <p>Gentle mode slows the spread a little and gives one extra use of each tool every day. Stars still count. You can switch it off in Settings.</p>
+        <p>Gentle mode gives you ${gentleWhat()}. Stars still count. You can switch it off in Settings.</p>
         <button type="button" class="btn btn--primary" data-meta="gentle-on">Turn on Gentle mode</button>
     </div>`;
 }

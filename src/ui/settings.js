@@ -10,6 +10,7 @@
 import './settings.css';
 import { adsSettingsModel, ADS_NOTE_ON, ADS_NOTE_OFF } from '../monetization/ads-settings.js';
 import { PRIVACY_OPTIONS_LABEL } from '../monetization/ad-consent.js';
+import { GENTLE_SUMMARY } from '../config/gentle.js';
 
 export const PRIVACY_URL = './privacy.html';
 export const SUPPORT_URL = './support.html';
@@ -73,7 +74,7 @@ export function settingsMarkup({ adsRemoved, ads = null, haptics = null, gentle 
                     <span>Gentle mode</span>
                     <input type="checkbox" data-act="gentle" ${gentle.enabled ? 'checked' : ''}>
                 </label>
-                <p class="settings-note">Slower spread and one extra use of each tool every day. Stars still count.</p>
+                <p class="settings-note">${GENTLE_SUMMARY} Stars still count.</p>
             </section>`
                     : ''
             }
