@@ -13,6 +13,20 @@
 // Stars earned in Gentle mode count.
 export const GENTLE = Object.freeze({ extraUses: 1, extraCap: 1 });
 
+// What Gentle mode does, in the words every screen uses (round 78). Built
+// from GENTLE so the copy can never drift from the rules again: until round
+// 78 Settings, the offer after two losses and the help page still promised
+// "slower spread", which round 57 removed.
+const WORDS = ['no', 'one', 'two', 'three'];
+const count = (n) => WORDS[n] || String(n);
+export function gentleWhat(gentle = GENTLE) {
+    const uses = `${count(gentle.extraUses)} extra use${gentle.extraUses === 1 ? '' : 's'} of each tool every day`;
+    const cap = `room for ${count(gentle.extraCap)} more case${gentle.extraCap === 1 ? '' : 's'}`;
+    return `${uses}, and ${cap}`;
+}
+// "One extra use of each tool every day, and room for one more case."
+export const GENTLE_SUMMARY = `${gentleWhat().charAt(0).toUpperCase()}${gentleWhat().slice(1)}.`;
+
 // Returns NEW rules; the input is not changed. Extra fields pass through.
 export function applyGentle(rules, gentle = GENTLE) {
     const difficulty = { ...rules.difficulty };

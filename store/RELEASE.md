@@ -111,7 +111,7 @@ The tracking prompt. The app is set to never show it (`requestTracking: false`),
 
 > Allow this to see ads that are more relevant to you. Your choice does not change the game, and ads only ever play between levels.
 
-That text lives in `ios/App/App/Info.plist` under `NSUserTrackingUsageDescription`. If you turn it on, redo `app-privacy.md` section 2b and update the privacy page (a test fails until you do).
+That text lives in `ios/App/App/Info.plist` under `NSUserTrackingUsageDescription`. The prompt comes after Google's consent message, never before it, and only for a player who allowed ads. If you also turn on Google's IDFA explainer message in AdMob (Privacy and messaging), Google leads into Apple's prompt itself and the game does not ask a second time. If you turn it on, redo `app-privacy.md` section 2b and update the privacy page (a test fails until you do).
 
 ## 8. Remove Ads (the in-app purchase)
 

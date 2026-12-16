@@ -10,6 +10,8 @@
 // - requestTracking false: the game never shows Apple's tracking prompt, so
 //   every ad is non-personalized (npa). This keeps the App Store privacy label
 //   simple. Flip it to true later if personalized ads are worth the prompt.
+//   With it on, the prompt comes after Google's consent message (round 77)
+//   and only for a player who allowed ads.
 // - requestConsent true (round 76): before any ad is requested, Google's
 //   User Messaging Platform (UMP) is asked whether this player needs a
 //   consent message (EEA, UK, Switzerland and some US states). If one is

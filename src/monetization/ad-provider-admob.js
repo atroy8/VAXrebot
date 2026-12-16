@@ -49,14 +49,11 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
             tagForChildDirectedTreatment: config.tagForChildDirectedTreatment,
         });
         sdkStarted = true;
-        if (config.requestTracking && plugin.trackingAuthorizationStatus) {
-            let { status } = await plugin.trackingAuthorizationStatus();
-            if (status === 'notDetermined' && plugin.requestTrackingAuthorization) {
-                await plugin.requestTrackingAuthorization();
-                ({ status } = await plugin.trackingAuthorizationStatus());
-            }
-            personalized = status === 'authorized';
-        }
+        // Round 77: Google's consent message comes first, Apple's tracking
+        // prompt second, as Google's UMP guide orders them. A player who
+        // refused ads never sees the tracking prompt, and when Google's own
+        // IDFA explainer already led to Apple's prompt, the status is no
+        // longer notDetermined, so the prompt is never shown twice.
         if (config.requestConsent) {
             const consent = await gatherConsent(plugin, {
                 timeoutMs: config.consentTimeoutMs ?? 10000,
@@ -65,7 +62,24 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
             consentAllows = consent.canRequestAds;
             privacyOptionsRequired = consent.privacyOptionsRequired;
         }
+        if (consentAllows) await readTracking();
         return consentAllows;
+    }
+
+    // Apple's App Tracking Transparency. Only with requestTracking on, only
+    // once ads may be requested, and never longer than the consent timeout.
+    async function readTracking() {
+        if (!config.requestTracking || typeof plugin.trackingAuthorizationStatus !== 'function') return;
+        const ask = async () => {
+            let { status } = (await plugin.trackingAuthorizationStatus()) || {};
+            if (status === 'notDetermined' && typeof plugin.requestTrackingAuthorization === 'function') {
+                await plugin.requestTrackingAuthorization();
+                ({ status } = (await plugin.trackingAuthorizationStatus()) || {});
+            }
+            return status;
+        };
+        const status = await withTimeout(ask().catch(() => 'denied'), config.consentFormTimeoutMs ?? 120000, 'denied');
+        personalized = status === 'authorized';
     }
 
     function init() {
@@ -144,9 +158,17 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
                     { requestConsentInfo: () => plugin.requestConsentInfo() },
                     { timeoutMs: config.consentTimeoutMs ?? 10000 }
                 );
+                const wasAllowed = consentAllows;
                 consentAllows = consent.canRequestAds;
                 privacyOptionsRequired = consent.privacyOptionsRequired;
-                if (!consentAllows) ready = false;
+                if (!consentAllows) {
+                    ready = false;
+                    personalized = false;
+                } else if (!wasAllowed) {
+                    // Consent given back in Settings: the tracking question
+                    // that was skipped at launch is asked now, before any ad.
+                    await readTracking();
+                }
             }
             return true;
         },
