@@ -26,10 +26,14 @@ Not done, because each needs an account or a Mac:
 
 ## 1. Join the Apple Developer Program
 
-1. Go to developer.apple.com/programs/enroll and sign in with your Apple ID (turn on two-factor authentication first if it is off).
-2. Enroll as an **Individual**. Your legal name is then shown as the seller on the App Store.
-3. Pay the yearly fee (99 US dollars). Approval usually takes a day or two.
-4. Afterwards open developer.apple.com/account, Membership details, and copy the **Team ID** (10 characters). You need it in step 5.
+You chose to enroll as your company, Adam Troy Consulting LLC (December 16, 2026). The LLC's name is then shown as the seller on the App Store.
+
+1. First get a free D-U-N-S number for the LLC. Apple uses it to check that the LLC is a legal entity. Apple's enrollment page links to its own D-U-N-S lookup and request form. The LLC's name and address must match the D-U-N-S record exactly.
+2. Have these ready: a public, working website on a domain tied to the LLC, and a work email address on that domain. As the owner you have the legal authority Apple asks for.
+3. Go to developer.apple.com/programs/enroll and sign in with your Apple ID (turn on two-factor authentication first if it is off).
+4. Enroll as an **Organization** and enter the D-U-N-S number. Apple may contact you to confirm the details.
+5. Pay the yearly fee (99 US dollars). Approval can take a few days after the D-U-N-S number is active.
+6. Afterwards open developer.apple.com/account, Membership details, and copy the **Team ID** (10 characters). You need it in step 5.
 
 ## 2. Accept the agreements, add tax and bank details
 
