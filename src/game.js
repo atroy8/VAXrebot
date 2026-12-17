@@ -8,13 +8,15 @@ import { LEVELS, REGIONS, levelById } from './config/levels.js';
 import { createStorage, loadSave, writeSave, resetSave } from './save.js';
 import { createMonetization } from './monetization/monetization.js';
 import { createWebAdProvider } from './monetization/ad-provider-web.js';
-import { pickAdProvider } from './monetization/ad-provider-admob.js';
+import { pickAdProvider, createNoAdProvider } from './monetization/ad-provider-admob.js';
 import { careBonus, newlyUnlockedChests } from './rewards.js';
 import { playResultsTally } from './ui/results-tally.js';
 import { starProgress } from './ui/star-meter.js';
 import { CHESTS } from './config/chests.js';
 import { mountSettings } from './ui/settings.js';
 import { adsContextFrom } from './monetization/ads-settings.js';
+import { webAdsPreviewOn } from './monetization/web-ads-preview.js';
+import { AD_CONFIG } from './config/ads.js';
 import { createHaptics } from './ui/haptics.js';
 import {
     isLevelUnlocked,
@@ -138,9 +140,16 @@ export class EpidemicSimulator {
         // Monetization: Remove Ads entitlement plus between-level ad pacing.
         // The web build uses a labeled sample ad; the App Store build swaps
         // in AdMob behind the same provider contract.
+        // Round 79: the web sample ad follows the store version (no ads in
+        // the first version), unless opened with ?ads=preview.
+        this.webAdsPreview = webAdsPreviewOn({
+            adsInStoreVersion: AD_CONFIG.adsInStoreVersion,
+            search: typeof window !== 'undefined' ? window.location?.search : '',
+            storage: this.storage,
+        });
         this.adProvider = pickAdProvider({
             capacitor: typeof window !== 'undefined' ? window.Capacitor : undefined,
-            web: createWebAdProvider({ onRemoveAds: () => this.settings?.open() }),
+            web: this.webAdsPreview ? createWebAdProvider({ onRemoveAds: () => this.settings?.open() }) : createNoAdProvider(),
         });
         this.monetization = createMonetization({
             storage: this.storage,
@@ -183,6 +192,7 @@ export class EpidemicSimulator {
                     capacitor: typeof window !== 'undefined' ? window.Capacitor : undefined,
                     provider: this.adProvider,
                     purchasesLive: false,
+                    webPreview: this.webAdsPreview,
                 }),
             onAdPrivacy: () => this.adProvider.showPrivacyOptions?.(),
             notify: (msg) => showNotification(msg, 'info'),

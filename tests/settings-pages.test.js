@@ -47,6 +47,7 @@ describe('privacy and support pages (item 9)', () => {
         const covered = {
             'vaxrebot-save-v1': ['level progress', 'stars', 'in-game gold', 'power-up charges'],
             'vaxrebot-monetization-v1': ['own Remove Ads'],
+            'vaxrebot-ads-preview': ['sample ad preview is on'],
             'vaxrebot_music_enabled': ['music'],
             'vaxrebot_sound_prefs': ['sound effects', 'planet ambience', 'crowd voices'],
             'vaxrebot-haptics-v1': ['vibration'],
