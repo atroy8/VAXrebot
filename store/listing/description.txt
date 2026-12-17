@@ -42,4 +42,4 @@ GOOD TO KNOW
 • Plays offline. No account, no sign in, and your progress stays on your device.
 • People in the game can die if an outbreak gets away from you. It is shown gently, never graphically, because that is what is at stake in the real thing.
 • The game is a simplified model made to teach ideas. It is not medical advice.
-• Free to play with short ads between levels, never during one. A one-time Remove Ads purchase turns them off for good.
+• Free, with no ads and no in-app purchases.
