@@ -59,9 +59,9 @@ export function createMonetization({ storage, provider }) {
         },
         // Resolves true if an ad was shown. Always resolves, even if the
         // provider fails, so leaving the results screen can never get stuck.
-        async maybeShowInterstitial({ inLevel = false } = {}) {
+        async maybeShowInterstitial({ inLevel = false, replay = false } = {}) {
             if (showing) return false;
-            if (!shouldShowInterstitial(state.ads, { adsRemoved: state.adsRemoved, inLevel })) return false;
+            if (!shouldShowInterstitial(state.ads, { adsRemoved: state.adsRemoved, inLevel, replay })) return false;
             if (!provider || (provider.isAvailable && !provider.isAvailable())) return false;
             showing = true;
             let shown = false;

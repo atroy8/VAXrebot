@@ -16,6 +16,7 @@
 // stalls, the game moves on instead of freezing on the results screen.
 
 import { AD_CONFIG } from '../config/ads.js';
+import { gatherConsent } from './ad-consent.js';
 
 export const ADMOB_EVENTS = Object.freeze({
     Dismissed: 'interstitialAdDismissed',
@@ -35,6 +36,11 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
     let ready = false; // an interstitial is loaded and waiting
     let loading = null;
     let personalized = false;
+    // Round 76: Google consent. With requestConsent on, no ad is requested
+    // until Google's consent tool says ads may be requested.
+    let consentAllows = !config.requestConsent;
+    let privacyOptionsRequired = false;
+    let sdkStarted = false;
 
     async function setup() {
         await plugin.initialize({
@@ -42,20 +48,44 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
             maxAdContentRating: config.maxAdContentRating,
             tagForChildDirectedTreatment: config.tagForChildDirectedTreatment,
         });
-        if (config.requestTracking && plugin.trackingAuthorizationStatus) {
-            let { status } = await plugin.trackingAuthorizationStatus();
-            if (status === 'notDetermined' && plugin.requestTrackingAuthorization) {
-                await plugin.requestTrackingAuthorization();
-                ({ status } = await plugin.trackingAuthorizationStatus());
-            }
-            personalized = status === 'authorized';
+        sdkStarted = true;
+        // Round 77: Google's consent message comes first, Apple's tracking
+        // prompt second, as Google's UMP guide orders them. A player who
+        // refused ads never sees the tracking prompt, and when Google's own
+        // IDFA explainer already led to Apple's prompt, the status is no
+        // longer notDetermined, so the prompt is never shown twice.
+        if (config.requestConsent) {
+            const consent = await gatherConsent(plugin, {
+                timeoutMs: config.consentTimeoutMs ?? 10000,
+                formTimeoutMs: config.consentFormTimeoutMs ?? 120000,
+            });
+            consentAllows = consent.canRequestAds;
+            privacyOptionsRequired = consent.privacyOptionsRequired;
         }
+        if (consentAllows) await readTracking();
+        return consentAllows;
+    }
+
+    // Apple's App Tracking Transparency. Only with requestTracking on, only
+    // once ads may be requested, and never longer than the consent timeout.
+    async function readTracking() {
+        if (!config.requestTracking || typeof plugin.trackingAuthorizationStatus !== 'function') return;
+        const ask = async () => {
+            let { status } = (await plugin.trackingAuthorizationStatus()) || {};
+            if (status === 'notDetermined' && typeof plugin.requestTrackingAuthorization === 'function') {
+                await plugin.requestTrackingAuthorization();
+                ({ status } = (await plugin.trackingAuthorizationStatus()) || {});
+            }
+            return status;
+        };
+        const status = await withTimeout(ask().catch(() => 'denied'), config.consentFormTimeoutMs ?? 120000, 'denied');
+        personalized = status === 'authorized';
     }
 
     function init() {
         if (!initPromise) {
             initPromise = setup()
-                .then(() => true)
+                .then((allowed) => allowed === true)
                 .catch(() => false);
             initPromise.then((ok) => {
                 if (ok) preload();
@@ -66,6 +96,7 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
 
     function preload() {
         if (ready) return Promise.resolve(true);
+        if (!consentAllows) return Promise.resolve(false);
         if (loading) return loading;
         const request = plugin
             .prepareInterstitial({
@@ -101,15 +132,55 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
     }
 
     return {
+        kind: 'admob',
         get personalized() {
             return personalized;
+        },
+        // True once Google says this player must be able to change their ad
+        // consent later. Settings then shows "Ad privacy choices".
+        get privacyOptionsRequired() {
+            return privacyOptionsRequired;
+        },
+        get consentAllowsAds() {
+            return consentAllows;
+        },
+        // Reopens Google's form from Settings. Afterwards the consent is read
+        // again, so a player who withdraws consent sees no more ads.
+        async showPrivacyOptions() {
+            if (!plugin || typeof plugin.showPrivacyOptionsForm !== 'function') return false;
+            try {
+                await plugin.showPrivacyOptionsForm();
+            } catch {
+                return false;
+            }
+            if (config.requestConsent && typeof plugin.requestConsentInfo === 'function') {
+                const consent = await gatherConsent(
+                    { requestConsentInfo: () => plugin.requestConsentInfo() },
+                    { timeoutMs: config.consentTimeoutMs ?? 10000 }
+                );
+                const wasAllowed = consentAllows;
+                consentAllows = consent.canRequestAds;
+                privacyOptionsRequired = consent.privacyOptionsRequired;
+                if (!consentAllows) {
+                    ready = false;
+                    personalized = false;
+                } else if (!wasAllowed) {
+                    // Consent given back in Settings: the tracking question
+                    // that was skipped at launch is asked now, before any ad.
+                    await readTracking();
+                }
+            }
+            return true;
         },
         isAvailable: () => !!plugin,
         init,
         preload,
         async showInterstitial() {
             if (!plugin) return false;
-            if (!(await init())) return false;
+            await init();
+            // Consent can change in Settings after launch, so it is read
+            // here, not from the cached init result.
+            if (!sdkStarted || !consentAllows) return false;
             if (!ready && !(await preload())) return false;
             ready = false;
             const { closed, cleanup } = waitForClose();
@@ -128,11 +199,30 @@ export function createAdMobProvider({ plugin, config = AD_CONFIG } = {}) {
     };
 }
 
+// No ads at all. Round 66: the iOS app uses this until the AdMob plugin is
+// installed, so a TestFlight or review build never shows the web sample card
+// ("In the App Store version a short ad plays here"), which App Review would
+// reject as placeholder content.
+export function createNoAdProvider() {
+    return {
+        kind: 'none',
+        isAvailable: () => false,
+        showInterstitial: async () => false,
+    };
+}
+
 // Pick the native AdMob provider inside the iOS app, the labeled web sample
-// everywhere else (browser, GitHub Pages preview, tests).
+// in a browser (GitHub Pages preview, tests), and no ads inside the app when
+// the AdMob plugin is missing.
 export function pickAdProvider({ capacitor, web, config = AD_CONFIG } = {}) {
-    const native = typeof capacitor?.isNativePlatform === 'function' && capacitor.isNativePlatform();
-    const plugin = native ? capacitor?.Plugins?.AdMob : null;
+    let native = false;
+    try {
+        native = typeof capacitor?.isNativePlatform === 'function' && capacitor.isNativePlatform() === true;
+    } catch {
+        native = false;
+    }
+    if (!native) return web;
+    const plugin = capacitor?.Plugins?.AdMob;
     if (plugin) return createAdMobProvider({ plugin, config });
-    return web;
+    return createNoAdProvider();
 }

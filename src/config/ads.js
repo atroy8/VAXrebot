@@ -10,6 +10,14 @@
 // - requestTracking false: the game never shows Apple's tracking prompt, so
 //   every ad is non-personalized (npa). This keeps the App Store privacy label
 //   simple. Flip it to true later if personalized ads are worth the prompt.
+//   With it on, the prompt comes after Google's consent message (round 77)
+//   and only for a player who allowed ads.
+// - requestConsent true (round 76): before any ad is requested, Google's
+//   User Messaging Platform (UMP) is asked whether this player needs a
+//   consent message (EEA, UK, Switzerland and some US states). If one is
+//   needed, Google's own form is shown once; if consent is refused or the
+//   form cannot load, no ad is ever requested. The message itself is set up
+//   in the AdMob console (Privacy and messaging), see store/RELEASE.md.
 
 export const ADMOB_TEST_INTERSTITIAL_IOS = 'ca-app-pub-3940256099942544/4411468910';
 
@@ -19,8 +27,13 @@ export const AD_CONFIG = Object.freeze({
     maxAdContentRating: 'General',
     tagForChildDirectedTreatment: false,
     requestTracking: false,
+    requestConsent: true,
     // If the native ad has not closed or failed after this long, the game
     // moves on anyway so leaving the results screen can never get stuck.
     showTimeoutMs: 45000,
     loadTimeoutMs: 8000,
+    // The consent check and form are Google's network calls and native
+    // screens. If either stalls, the game goes on without ads.
+    consentTimeoutMs: 10000,
+    consentFormTimeoutMs: 120000,
 });
