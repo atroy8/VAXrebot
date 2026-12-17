@@ -17,6 +17,8 @@ Done in the repo, no account needed:
 - The store listing, age rating, privacy label, review notes, icon and screenshots (this folder).
 - The app's privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`), part of the App target: no tracking, no data collected by the game's own code, no required reason APIs. The AdMob and RevenueCat SDKs bring their own manifests when they are added.
 - The build and upload workflow (`.github/workflows/ios-testflight.yml`), manual trigger only.
+- An unsigned build check (`.github/workflows/ios-build-check.yml`) that compiles the app with Xcode 26 on every pull request, with no Apple account or secrets.
+- The web game on GitHub Pages keeps the listing's promise: no sample ad card and no Ads section in Settings while the store version has no ads (round 79, `src/monetization/web-ads-preview.js`). To check ad pacing on any web build, open it once with `?ads=preview` at the end of the address; `?ads=off` turns the preview off again.
 
 Not done, because each needs an account or a Mac:
 
