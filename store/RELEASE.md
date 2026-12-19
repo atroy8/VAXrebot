@@ -170,7 +170,7 @@ App Store Connect, your app, the version under iOS App (1.0).
 | Keywords | `listing/keywords.txt` |
 | Support URL | `listing/support-url.txt` |
 | Marketing URL | `listing/marketing-url.txt` |
-| Copyright | `2026 Adam Troy` |
+| Copyright | `2026 Adam Troy Consulting LLC` (the seller you enrolled as, so the listing, privacy page and support page all name the same owner) |
 | Build | pick the TestFlight build you tested |
 | App Review Information, Sign-in required | untick |
 | App Review Information, Notes | `listing/review-notes.txt` |
