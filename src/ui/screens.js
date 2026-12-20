@@ -1,3 +1,5 @@
+import { canShowStarMap, mountFallbackHome } from './globe-fallback.js';
+
 // Screen manager: toggles the .active screen. Theme-music start/stop lives in
 // game.js (it owns the current screen), not here.
 
@@ -25,15 +27,31 @@ export function resetShellScroll(el) {
 // game.selectLevel, so levels start through the existing briefing flow.
 let globeMounted = false;
 let globeApi = null;
-export function mountGlobeHome({ onPlayLevel } = {}) {
-    const screen = document.getElementById('welcome-screen');
+// Round 82: when WebGL is missing or the 3D view fails to start, the home
+// screen falls back to a title with Play that opens the level list
+// (src/ui/globe-fallback.js), so the game is never stuck on "Loading".
+export function mountGlobeHome({ onPlayLevel, onShowLevelList, webgl = canShowStarMap, loadGlobe = () => import('./globe-view.js') } = {}) {
+    const screen = typeof document !== 'undefined' ? document.getElementById('welcome-screen') : null;
     if (!screen || globeMounted) return Promise.resolve();
     globeMounted = true;
-    // Lazy import: keeps three.js out of the initial bundle path.
-    return import('./globe-view.js').then((m) => {
-        globeApi = m.initGlobeView(screen, { onPlayLevel });
+    const fallback = (err) => {
+        if (err) console.warn('3D star map unavailable, showing the level list instead.', err);
+        globeApi = mountFallbackHome(screen, { onPlay: onShowLevelList });
         return globeApi;
-    });
+    };
+    if (!webgl()) return Promise.resolve(fallback());
+    // Lazy import: keeps three.js out of the initial bundle path.
+    return Promise.resolve()
+        .then(loadGlobe)
+        .then((m) => {
+            globeApi = m.initGlobeView(screen, { onPlayLevel });
+            return globeApi;
+        })
+        .catch(fallback);
+}
+
+export function globeHomeIsFallback() {
+    return Boolean(globeApi?.fallback);
 }
 
 // Re-read the save so stars, the road and prize boxes show new progress.
