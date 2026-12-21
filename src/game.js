@@ -60,6 +60,7 @@ import { createAutoAdvance } from './ui/auto-advance.js';
 import { showScreen as renderScreen, refreshGlobeHome } from './ui/screens.js';
 import { requestChestOpen } from './ui/pending-chest.js';
 import { createViewLoader } from './ui/view-loader.js';
+import { webglAvailable, LEVEL_NEEDS_GRAPHICS, LEVEL_NOTICE_MS } from './ui/globe-fallback.js';
 import { lessonFor, debriefLine } from './config/lessons.js';
 import { noResponseCases, avertedSummary } from './sim/counterfactual.js';
 import { renderAverted } from './ui/averted.js';
@@ -432,6 +433,12 @@ export class EpidemicSimulator {
         if (this.startingGame) return;
         this.disarmNextDay?.();
         setPowerUpRowOpen(false);
+        // Round 83: the web is drawn with WebGL. Without it, say why the level
+        // cannot open instead of failing silently on the briefing.
+        if (!this.view && !webglAvailable()) {
+            showNotification(LEVEL_NEEDS_GRAPHICS, 'error', { duration: LEVEL_NOTICE_MS });
+            return;
+        }
         if (!this.view) {
             this.startingGame = true;
             try {
@@ -472,15 +479,26 @@ export class EpidemicSimulator {
         // view chunk (loaded lazily) holds the palette code, so the entry
         // bundle stays small.
         this.view.paintBackdrop?.(this.currentLevel?.regionId);
-        this.view.setup({
-            onNodeClick: (event, node) => this.handleNodeClick(event, node),
-            onLinkClick: (event, link) => this.handleLinkClick(event, link),
-            idleTapMode: () => (this.gameState ? idleTapMode(this.currentChips()) : null),
-            // Isolated, in treatment or cured: faces fly to the care box.
-            onBoxed: (leaving) => {
-                flyToCareBox(leaving, { onLand: () => this.audio.sfx('careLand') });
-            },
-        });
+        try {
+            this.view.setup({
+                onNodeClick: (event, node) => this.handleNodeClick(event, node),
+                onLinkClick: (event, link) => this.handleLinkClick(event, link),
+                idleTapMode: () => (this.gameState ? idleTapMode(this.currentChips()) : null),
+                // Isolated, in treatment or cured: faces fly to the care box.
+                onBoxed: (leaving) => {
+                    flyToCareBox(leaving, { onLand: () => this.audio.sfx('careLand') });
+                },
+            });
+        } catch (err) {
+            // Round 83: WebGL can pass the check and still refuse a context
+            // (too many open, or the GPU process was lost). Stay on the
+            // briefing, free what was made and let the next tap try again.
+            console.warn('The level view could not start.', err);
+            try { this.view.teardown?.(); } catch { /* already half built */ }
+            this.view = null;
+            showNotification(LEVEL_NEEDS_GRAPHICS, 'error', { duration: LEVEL_NOTICE_MS });
+            return;
+        }
         this.view.update(this.network.nodes, this.network.links, true);
         this.updateUI();
         this.showScreen('game');
