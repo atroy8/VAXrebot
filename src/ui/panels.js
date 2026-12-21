@@ -255,7 +255,7 @@ export function addLogEntry(day, message, important = false) {
 // is refreshed instead of stacked, and at most two show at once.
 const TAP_TYPES = ['notification info', 'notification error'];
 
-export function showNotification(message, type = 'info') {
+export function showNotification(message, type = 'info', { duration = 3000 } = {}) {
     const container = document.getElementById('notification-container');
     if (!container) return;
     const text = String(message).replace(/[\p{Extended_Pictographic}\ufe0f\u200d]\s*/gu, '').trim();
@@ -289,7 +289,7 @@ export function showNotification(message, type = 'info') {
         notification.dataset.leaving = '1';
         notification.style.animation = 'fadeOutRight 0.5s forwards';
         setTimeout(() => notification.remove(), 500);
-    }, 3000);
+    }, duration);
 }
 
 export function renderGameOver({ outcome, stats, difficultyId, threatPips = null, stars = 0, fundingEarned = 0, livesSaved = 0, caseCap = Infinity, tally = false, deathLines = [], headline = '' }) {
