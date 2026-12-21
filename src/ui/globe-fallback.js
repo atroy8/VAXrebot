@@ -5,8 +5,9 @@
 // lose the context, or the lazy 3D chunk fails to load), the title screen
 // used to stay on "Loading the galaxy..." for good, the people piled up in the
 // top-left corner and Play did nothing: the whole game was unreachable.
-// Levels themselves are 2D by default and need no WebGL, so this screen keeps
-// the title and a Play button that opens the plain level list instead.
+// This screen keeps the title and a Play button that opens the plain level
+// list instead. Levels draw their people with WebGL too (round 83), so when
+// WebGL itself is missing the note says so and how to turn it back on.
 
 import './start-page.css';
 import './globe-fallback.css';
@@ -42,7 +43,24 @@ export function canShowStarMap(doc, search) {
 
 export const FALLBACK_NOTE = 'The 3D star map could not start on this device, so your levels are in a list instead. Everything else plays the same.';
 
-export function fallbackHomeMarkup() {
+// Round 83: the people in a level are drawn with WebGL too (in 2D and 3D,
+// src/ui/network-view-3d.js), so when the device has no WebGL at all the
+// levels cannot open either. Saying "everything else plays the same" would
+// then be untrue, so the note says what is off and the way to turn it on.
+// The usual cause on an iPhone is Lockdown Mode, which turns WebGL off in web
+// views; it can be switched off for one app or site.
+export const LOCKDOWN_PATH = 'Settings, Privacy & Security, Lockdown Mode, Configure Web Browsing';
+export const NO_GRAPHICS_NOTE = `This device has 3D graphics turned off, and the levels need them. If Lockdown Mode is on, you can turn it off for this game in ${LOCKDOWN_PATH}.`;
+export const LEVEL_NEEDS_GRAPHICS = `Levels need 3D graphics, which are off on this device. If Lockdown Mode is on, you can turn it off for this game in ${LOCKDOWN_PATH}.`;
+export const LEVEL_NOTICE_MS = 9000;
+
+// Which note the fallback home shows: the list note when WebGL works (the
+// 3D chunk failed, or ?map=list was asked for), the graphics note when not.
+export function fallbackNote(webgl = true) {
+    return webgl ? FALLBACK_NOTE : NO_GRAPHICS_NOTE;
+}
+
+export function fallbackHomeMarkup({ webgl = true } = {}) {
     return `
         <div class="globe-home fallback-home" id="fallback-home">
             <div class="start-page">
@@ -50,7 +68,7 @@ export function fallbackHomeMarkup() {
                     <h1 class="start-title"><span>Galactic</span> <span>Outbreak</span></h1>
                     <p class="start-tagline">The galaxy's last hope.</p>
                 </div>
-                <p class="fallback-note">${FALLBACK_NOTE}</p>
+                <p class="fallback-note">${fallbackNote(webgl)}</p>
                 <button type="button" class="start-play" id="fallback-play">Play</button>
             </div>
         </div>`;
@@ -58,9 +76,9 @@ export function fallbackHomeMarkup() {
 
 // Replaces whatever the failed 3D view left in `screen` with the fallback
 // home. Play calls onPlay (main.js opens the level list).
-export function mountFallbackHome(screen, { onPlay } = {}) {
+export function mountFallbackHome(screen, { onPlay, webgl = true } = {}) {
     if (!screen) return null;
-    screen.innerHTML = fallbackHomeMarkup();
+    screen.innerHTML = fallbackHomeMarkup({ webgl });
     const play = screen.querySelector('#fallback-play');
     play?.addEventListener('click', () => onPlay?.());
     return { fallback: true, refresh() {} };
