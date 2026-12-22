@@ -6,6 +6,8 @@ A checklist for Adam, from "no Apple account" to "submitted for review". Do the 
 
 ## Where things stand
 
+**Your next steps are 2 to 5, then 9.** Step 1 is done: Apple accepted the LLC's enrollment and opened App Store Connect for you on December 16, 2026. Everything from step 2 on happens in your own Apple account, and the first TestFlight build (step 9) needs steps 2 to 5 finished.
+
 Done in the repo, no account needed:
 
 - The iOS project (`ios/`, Capacitor 8, Swift Package Manager, no CocoaPods). Bundle id `com.adamtroy.galacticoutbreak`, name Galactic Outbreak, version 1.0.0, iPhone only, portrait only, light status bar text, navy launch screen with the gold title, app icon.
@@ -136,7 +138,7 @@ In the update that adds Remove Ads, do not submit (step 12) until tapping Remove
 ## 9. First TestFlight build
 
 1. GitHub, the VAXrebot repo, Actions, **iOS TestFlight**, Run workflow, Run.
-2. It tests, builds, signs and uploads in about 15 minutes. If it fails, open the failed step: the usual causes are a secret pasted with a missing line, an agreement not accepted (step 2), or the app record missing (step 4).
+2. It tests, builds, signs and uploads in about 15 minutes. If it fails, open the failed step. The Check secrets step runs before the build and catches a secret that is missing or pasted wrong (cut short, a space at the end, the Key ID and Team ID swapped) within a minute and names the one to fix, without showing its value. After that, the usual causes are an agreement not accepted (step 2) or the app record missing (step 4).
 3. App Store Connect, your app, TestFlight. The build appears after 5 to 30 minutes of processing. The encryption question is already answered in the app (see `export-compliance.md`).
 4. Internal Testing, the plus button, create a group, add yourself. Install the TestFlight app on your iPhone and accept the invite.
 5. Optional check on a Mac: in Xcode, Product, Archive, then in the Organizer right-click the archive and choose Generate Privacy Report. It should list Galactic Outbreak with no tracking and no collected data, plus the SDKs' own entries once ads are in. Those entries should match `app-privacy.md`.
