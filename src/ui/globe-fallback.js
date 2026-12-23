@@ -53,6 +53,9 @@ export const LOCKDOWN_PATH = 'Settings, Privacy & Security, Lockdown Mode, Confi
 export const NO_GRAPHICS_NOTE = `This device has 3D graphics turned off, and the levels need them. If Lockdown Mode is on, you can turn it off for this game in ${LOCKDOWN_PATH}.`;
 export const LEVEL_NEEDS_GRAPHICS = `Levels need 3D graphics, which are off on this device. If Lockdown Mode is on, you can turn it off for this game in ${LOCKDOWN_PATH}.`;
 export const LEVEL_NOTICE_MS = 9000;
+// Round 85: shown when a level's graphics were lost mid-play (the phone took
+// the WebGL context away) and could not be started again.
+export const GRAPHICS_STOPPED = 'The graphics stopped on this device. Go back to the star map and open the level again to keep playing.';
 
 // Which note the fallback home shows: the list note when WebGL works (the
 // 3D chunk failed, or ?map=list was asked for), the graphics note when not.
