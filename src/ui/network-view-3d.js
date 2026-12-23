@@ -33,6 +33,7 @@
 // Fully offline: three.js and all face PNGs are bundled by Vite.
 // Perf: pixel ratio capped at 2, shared geometry/materials, one
 // LineSegments draw for all links, per-node work is O(1) per frame.
+import { guardContext, contextLossRequested, simulateContextLoss, SIMULATED_LOSS_DELAY_MS } from './gl-context-guard.js';
 import * as THREE from 'three';
 import { WEB_INK, backdropPlan, applyBackdrop, planetDefFor } from './web-backdrop.js';
 import { comboFor } from '../config/planet-palettes.js';
@@ -441,12 +442,15 @@ export class NetworkView {
         applyBackdrop(document.querySelector('.network-container'), def ? backdropPlan(comboFor(def)) : null);
     }
 
-    setup({ onNodeClick, onLinkClick, onBoxed = null, idleTapMode = null }) {
+    setup({ onNodeClick, onLinkClick, onBoxed = null, idleTapMode = null, onGraphicsFailed = null }) {
         this.onNodeClick = onNodeClick;
         this.idleTapMode = idleTapMode;
         this.onBoxed = onBoxed;
         this.onLinkClick = onLinkClick;
         this.teardown();
+        // Round 85: kept so the view can rebuild itself after the phone
+        // takes the WebGL context away (see rebuildAfterContextLoss).
+        this._setupArgs = { onNodeClick, onLinkClick, onBoxed, idleTapMode, onGraphicsFailed };
 
         this.container = document.querySelector('.network-container');
         // Like the globe's mountEl.__globe: lets Playwright playtests find
@@ -474,6 +478,16 @@ export class NetworkView {
         canvas.style.height = '100%';
         canvas.style.touchAction = 'none';
         this.container.appendChild(canvas);
+        // Round 85: if the context is lost and never comes back, start over
+        // on a fresh canvas with the same people where they stood.
+        this.contextGuard = guardContext(canvas, { onGiveUp: () => this.rebuildAfterContextLoss() });
+        if (contextLossRequested() && !this._lossSimulated) {
+            this._lossSimulated = true;
+            const renderer = this.renderer;
+            setTimeout(() => {
+                if (this.renderer === renderer) simulateContextLoss(renderer.getContext());
+            }, SIMULATED_LOSS_DELAY_MS);
+        }
 
         this.scene = new THREE.Scene();
         this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 200);
@@ -506,6 +520,8 @@ export class NetworkView {
     }
 
     teardown() {
+        this.contextGuard?.stop();
+        this.contextGuard = null;
         if (this.rafId) cancelAnimationFrame(this.rafId);
         this.rafId = 0;
         if (this.resizeObserver) {
@@ -547,6 +563,42 @@ export class NetworkView {
         this.nodePickMeshes = [];
         this.scene = null;
         this.camera = null;
+    }
+
+    // Round 85: called when WebGL was lost and not restored. Builds the view
+    // again on a new canvas, puts every person back where they stood and
+    // keeps the camera, so the level carries on as it was. Returns false
+    // (and leaves the view torn down) when a new context cannot be made.
+    rebuildAfterContextLoss() {
+        if (!this._setupArgs || !this.scene) return false;
+        const nodes = this._lastNodes;
+        const links = this.links;
+        const saved = new Map();
+        for (const [id, obj] of this.nodeObjs) if (obj.pos) saved.set(id, obj.pos.clone());
+        const cam = { ...this.cam };
+        const cam3 = { ...this.cam3 };
+        try {
+            this.setup(this._setupArgs);
+        } catch (err) {
+            console.warn('The level view could not start again after losing its graphics.', err);
+            try { this.teardown(); } catch { /* already half built */ }
+            this.contextFailed = true;
+            const args = this._setupArgs;
+            args?.onGraphicsFailed?.();
+            return false;
+        }
+        this.contextFailed = false;
+        if (nodes) this.update(nodes, links, true);
+        for (const [id, obj] of this.nodeObjs) {
+            const p = saved.get(id);
+            if (!p) continue;
+            obj.pos.copy(p);
+            obj.vel?.set(0, 0, 0);
+            obj.group?.position.copy(p);
+        }
+        Object.assign(this.cam, cam);
+        Object.assign(this.cam3, cam3);
+        return true;
     }
 
     resize() {
@@ -682,6 +734,7 @@ export class NetworkView {
             if (typeof link.target === 'number') link.target = byId.get(link.target);
         }
         this.links = links;
+        this._lastNodes = nodes;
         if (isInitial) this._riskSeen = null;
 
         const seen = new Set();
