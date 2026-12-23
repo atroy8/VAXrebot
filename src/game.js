@@ -60,7 +60,7 @@ import { createAutoAdvance } from './ui/auto-advance.js';
 import { showScreen as renderScreen, refreshGlobeHome } from './ui/screens.js';
 import { requestChestOpen } from './ui/pending-chest.js';
 import { createViewLoader } from './ui/view-loader.js';
-import { webglAvailable, LEVEL_NEEDS_GRAPHICS, LEVEL_NOTICE_MS } from './ui/globe-fallback.js';
+import { webglAvailable, LEVEL_NEEDS_GRAPHICS, LEVEL_NOTICE_MS, GRAPHICS_STOPPED } from './ui/globe-fallback.js';
 import { lessonFor, debriefLine } from './config/lessons.js';
 import { noResponseCases, avertedSummary } from './sim/counterfactual.js';
 import { renderAverted } from './ui/averted.js';
@@ -488,6 +488,10 @@ export class EpidemicSimulator {
                 onBoxed: (leaving) => {
                     flyToCareBox(leaving, { onLand: () => this.audio.sfx('careLand') });
                 },
+                // Round 85: the phone took the graphics away and a new
+                // context could not be made. Say so rather than leave a
+                // blank web.
+                onGraphicsFailed: () => showNotification(GRAPHICS_STOPPED, 'error', { duration: LEVEL_NOTICE_MS }),
             });
         } catch (err) {
             // Round 83: WebGL can pass the check and still refuse a context
