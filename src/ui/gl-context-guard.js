@@ -96,8 +96,15 @@ export function guardContext(canvas, {
 // with everyone in place. Has no effect without the query.
 export const SIMULATED_LOSS_DELAY_MS = 4000;
 
-export function contextLossRequested(search = typeof location !== 'undefined' ? location.search : '') {
-    return /[?&]gl=lose(&|$)/.test(search || '');
+export function contextLossRequested(search = typeof location !== 'undefined' ? location.search : '', hash = typeof location !== 'undefined' ? location.hash : '') {
+    return /[?&]gl=lose(&|$)/.test(search || '') || hash === '#gl-lose';
+}
+
+// Round 86: the same switch for the star map: ?gl=lose-map. The nightly
+// previews are claude.ai links, which pass on a plain #name but no ?query, so
+// both switches also work as #gl-lose and #gl-lose-map.
+export function mapLossRequested(search = typeof location !== 'undefined' ? location.search : '', hash = typeof location !== 'undefined' ? location.hash : '') {
+    return /[?&]gl=lose-map(&|$)/.test(search || '') || hash === '#gl-lose-map';
 }
 
 // Drops the context of `gl` through WEBGL_lose_context. Returns true when the
