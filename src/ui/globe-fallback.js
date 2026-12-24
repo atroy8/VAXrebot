@@ -31,9 +31,10 @@ export function webglAvailable(doc = typeof document !== 'undefined' ? document 
 }
 
 // Open the game with ?map=list to see this screen on any device (for
-// playtesting the fallback).
-export function listMapRequested(search = typeof location !== 'undefined' ? location.search : '') {
-    return /[?&]map=list(&|$)/.test(search || '');
+// playtesting the fallback), or #map-list in a nightly preview, whose link
+// passes on a plain #name but no ?query.
+export function listMapRequested(search = typeof location !== 'undefined' ? location.search : '', hash = typeof location !== 'undefined' ? location.hash : '') {
+    return /[?&]map=list(&|$)/.test(search || '') || hash === '#map-list';
 }
 
 // The check mountGlobeHome uses: WebGL works and the list was not asked for.
@@ -57,13 +58,19 @@ export const LEVEL_NOTICE_MS = 9000;
 // the WebGL context away) and could not be started again.
 export const GRAPHICS_STOPPED = 'The graphics stopped on this device. Go back to the star map and open the level again to keep playing.';
 
+// Round 86: shown when the star map was running, lost its graphics and could
+// not get them back. Nothing is switched off, so no Lockdown Mode advice.
+export const MAP_STOPPED_NOTE = 'The 3D star map stopped on this device. Close the game and open it again to bring it back. Your progress is saved.';
+
 // Which note the fallback home shows: the list note when WebGL works (the
 // 3D chunk failed, or ?map=list was asked for), the graphics note when not.
-export function fallbackNote(webgl = true) {
+// `stopped`: the map was running and lost its graphics (round 86).
+export function fallbackNote(webgl = true, stopped = false) {
+    if (stopped) return MAP_STOPPED_NOTE;
     return webgl ? FALLBACK_NOTE : NO_GRAPHICS_NOTE;
 }
 
-export function fallbackHomeMarkup({ webgl = true } = {}) {
+export function fallbackHomeMarkup({ webgl = true, stopped = false } = {}) {
     return `
         <div class="globe-home fallback-home" id="fallback-home">
             <div class="start-page">
@@ -71,7 +78,7 @@ export function fallbackHomeMarkup({ webgl = true } = {}) {
                     <h1 class="start-title"><span>Galactic</span> <span>Outbreak</span></h1>
                     <p class="start-tagline">The galaxy's last hope.</p>
                 </div>
-                <p class="fallback-note">${fallbackNote(webgl)}</p>
+                <p class="fallback-note">${fallbackNote(webgl, stopped)}</p>
                 <button type="button" class="start-play" id="fallback-play">Play</button>
             </div>
         </div>`;
@@ -79,9 +86,9 @@ export function fallbackHomeMarkup({ webgl = true } = {}) {
 
 // Replaces whatever the failed 3D view left in `screen` with the fallback
 // home. Play calls onPlay (main.js opens the level list).
-export function mountFallbackHome(screen, { onPlay, webgl = true } = {}) {
+export function mountFallbackHome(screen, { onPlay, webgl = true, stopped = false } = {}) {
     if (!screen) return null;
-    screen.innerHTML = fallbackHomeMarkup({ webgl });
+    screen.innerHTML = fallbackHomeMarkup({ webgl, stopped });
     const play = screen.querySelector('#fallback-play');
     play?.addEventListener('click', () => onPlay?.());
     return { fallback: true, refresh() {} };
