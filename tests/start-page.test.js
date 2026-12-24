@@ -46,7 +46,7 @@ describe('start page (round 12)', () => {
     it('the How to play pop-up no longer opens on launch; the globe opens on the start page', () => {
         expect(read('src/main.js')).not.toContain('maybeShowOnboarding');
         const globe = read('src/ui/globe-view.js');
-        expect(globe).toContain("mode: 'title'");
+        expect(globe).toContain("mode: resume?.mode ?? 'title'");
         expect(globe).toContain('startPageMarkup()');
         expect(globe).toMatch(/if \(!refresh\.ran\) \{[\s\S]*?enterTitle\(\);/);
     });

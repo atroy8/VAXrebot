@@ -38,6 +38,8 @@ import { domeProfile } from './civ-buildings.js';
 import { citizenFaceUrl } from './citizen-faces.js';
 import { CIVILIZATIONS, civilizationFor } from '../config/civilizations.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { guardContext, mapLossRequested, simulateContextLoss, SIMULATED_LOSS_DELAY_MS } from './gl-context-guard.js';
+import { mapSnapshot } from './globe-resume.js';
 
 // Level buttons: the planet's colour while open, gold once beaten.
 const LOCKED_COLOR = 0x9aa6bf;
@@ -217,7 +219,11 @@ function normalizeChestState(raw, fallbackOpened) {
     return fallbackOpened ? 'opened' : 'openable';
 }
 
-export function initGlobeView(mountEl, { onPlayLevel } = {}) {
+// resume: where the player was (src/ui/globe-resume.js) when a map that lost
+// its graphics is being built again. onContextGone(snapshot) is called when
+// this map lost its WebGL context for good and is needed on screen again; the
+// caller (screens.js) disposes this one and mounts a new one (round 86).
+export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGone = null } = {}) {
     if (!mountEl || mountEl.dataset.globeMounted) return { refresh: () => {} };
     mountEl.dataset.globeMounted = '1';
 
@@ -225,13 +231,13 @@ export function initGlobeView(mountEl, { onPlayLevel } = {}) {
         save: loadSave(createStorage()),
         levelMarkers: [],
         chestMarkers: [],
-        nextIndex: 0,
+        nextIndex: resume?.nextIndex ?? 0,
         // 'title': the start page on one planet. 'galaxy': all three
         // systems. 'system': one sun and its planets. 'planet': flown down
         // to one planet.
-        mode: 'title',
-        system: 0,
-        planet: 0,
+        mode: resume?.mode ?? 'title',
+        system: resume?.system ?? 0,
+        planet: resume?.planet ?? 0,
     };
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -465,7 +471,7 @@ export function initGlobeView(mountEl, { onPlayLevel } = {}) {
 
     // Orbit clock: runs in the galaxy and system views, holds still while
     // flown down to a planet so it never slides away.
-    let orbitT = 0;
+    let orbitT = resume?.orbitT ?? 0;
     function placePlanets() {
         const ang = orbitAngle(orbitT);
         for (const p of planets) {
@@ -970,6 +976,7 @@ export function initGlobeView(mountEl, { onPlayLevel } = {}) {
 
     async function handleChestOpen(marker) {
         const chest = marker.chest;
+        if (disposed) return; // this map was replaced; the box stays ready on the new one
         if ((await chestOpenState(chest)) !== 'openable') {
             showChestSheet(marker);
             return;
@@ -1350,6 +1357,9 @@ export function initGlobeView(mountEl, { onPlayLevel } = {}) {
     }
 
     function refresh() {
+        // The map lost its graphics while a level was on: build it again now.
+        // The new map reads the save and any prize box request itself.
+        if (rebuildIfGone()) return;
         state.save = loadSave(createStorage());
         refreshHUD();
         const prevNext = state.nextIndex;
@@ -1407,19 +1417,76 @@ export function initGlobeView(mountEl, { onPlayLevel } = {}) {
             } else if (state.mode === 'title') placeTitleCamera();
         }
     }
-    new ResizeObserver(resize).observe(mountEl);
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(mountEl);
     resize();
+
+    // ---- Lost graphics (round 86) --------------------------------------------
+    // iOS can take the WebGL context away while the app is in the background.
+    // The guard gives the browser time to restore it. If it does not, the map
+    // is built again the next time it is on screen, never during a level,
+    // because painting eight planets would make the level stutter.
+    let rafId = 0;
+    let disposed = false;
+    let contextGone = false;
+    const contextGuard = guardContext(canvas, { onGiveUp: () => { contextGone = true; } });
+    if (mapLossRequested() && !resume) {
+        setTimeout(() => {
+            if (!disposed) simulateContextLoss(renderer.getContext());
+        }, SIMULATED_LOSS_DELAY_MS);
+    }
+    function rebuildIfGone() {
+        if (!contextGone || disposed || !onContextGone) return false;
+        contextGone = false;
+        // The browser may have restored it after the guard stopped waiting.
+        if (!renderer.getContext().isContextLost()) return false;
+        onContextGone(mapSnapshot({ state, orbitT, planets, camera, look, flying: flight.dur > 0 }));
+        return true;
+    }
+    function dispose() {
+        if (disposed) return;
+        disposed = true;
+        cancelAnimationFrame(rafId);
+        contextGuard.stop();
+        resizeObserver.disconnect();
+        controls.dispose();
+        renderer.dispose();
+        delete mountEl.dataset.globeMounted;
+    }
+    // Puts a rebuilt map back where the player left it.
+    function applyResume() {
+        planets.forEach((p, i) => {
+            const spin = resume.spins[i];
+            if (spin) p.world.rotation.set(spin.x, spin.y, 0);
+        });
+        if (state.mode !== 'title') {
+            homeEl.classList.remove('on-start');
+            startPage.hidden = true;
+        }
+        if (state.mode === 'planet') {
+            const spot = planetCameraSpot(state.planet);
+            camera.position.copy(resume.camera ? v3(resume.camera.position) : spot.pos);
+            look.copy(resume.camera ? v3(resume.camera.look) : spot.look);
+            camera.lookAt(look);
+            controls.target.copy(look);
+            controls.enabled = true;
+        }
+        updateChrome();
+        refresh.ran = true; // not an app launch: keep the place, skip the title
+    }
 
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     let firstFrame = true;
     let lastFrame = performance.now();
     function animate() {
-        requestAnimationFrame(animate);
+        if (disposed) return;
+        rafId = requestAnimationFrame(animate);
         // Only draw while the map is on screen; levels get the whole phone.
         if (!mountEl.classList.contains('active')) {
             lastFrame = performance.now();
             return;
         }
+        if (rebuildIfGone()) return;
         const t = clock.getElapsedTime();
         const now = performance.now();
         const dt = Math.min(0.1, (now - lastFrame) / 1000);
@@ -1734,10 +1801,11 @@ export function initGlobeView(mountEl, { onPlayLevel } = {}) {
     LEVELS.forEach((level, i) => makeLevelMarker(level, i));
     CHESTS.forEach(makeChestMarker);
     planets.forEach(buildScenery);
+    if (resume) applyResume();
     refresh();
     animate();
 
     // Expose for playtests.
     mountEl.__globe = { focusOn, flyToPlanet, flyToSystem, flyToGalaxy, refresh, state, planets, systems, camera, leaveTitle, openRequestedChest };
-    return { refresh };
+    return { refresh, dispose };
 }
