@@ -15,6 +15,7 @@ import './ui/native-shell.js';
             mountGlobeHome({
                 onPlayLevel: (levelId) => window.game.selectLevel(levelId),
                 onShowLevelList: () => window.game.showScreen('menu'),
+                onRemount: () => window.game.mountDailyEntry(),
             })?.then?.(() => window.game.mountDailyEntry());
             // Story prologue on first launch, over the start page; Settings can replay it.
             maybeShowPrologue();
