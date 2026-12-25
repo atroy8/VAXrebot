@@ -46,6 +46,7 @@ describe('privacy and support pages (item 9)', () => {
         const html = read('public/privacy.html');
         const covered = {
             'vaxrebot-save-v1': ['level progress', 'stars', 'in-game gold', 'power-up charges'],
+            'vaxrebot-run-v1': ['level you are in the middle of'],
             'vaxrebot-monetization-v1': ['own Remove Ads'],
             'vaxrebot-ads-preview': ['sample ad preview is on'],
             'vaxrebot_music_enabled': ['music'],

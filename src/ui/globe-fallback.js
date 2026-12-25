@@ -56,7 +56,7 @@ export const LEVEL_NEEDS_GRAPHICS = `Levels need 3D graphics, which are off on t
 export const LEVEL_NOTICE_MS = 9000;
 // Round 85: shown when a level's graphics were lost mid-play (the phone took
 // the WebGL context away) and could not be started again.
-export const GRAPHICS_STOPPED = 'The graphics stopped on this device. Go back to the star map and open the level again to keep playing.';
+export const GRAPHICS_STOPPED = 'The graphics stopped on this device. Tap Pause, then Back to star map, then Continue to open the level again.';
 
 // Round 86: shown when the star map was running, lost its graphics and could
 // not get them back. Nothing is switched off, so no Lockdown Mode advice.

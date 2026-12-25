@@ -1,6 +1,7 @@
 // EpidemicSimulator: orchestration only. Sim math lives in src/sim/*,
 // rendering in src/ui/*, audio in src/audio.js. Still exposed as window.game.
 import { levelR0Range, formatR0 } from './sim/r0.js';
+import { randomSeed } from './sim/rng.js';
 import { scenarios } from './config/scenarios.js';
 import { difficulties } from './config/difficulties.js';
 import { tools } from './config/tools.js';
@@ -97,6 +98,7 @@ import { renderLevelSelect } from './ui/level-select.js';
 import { AudioEngine } from './audio.js';
 import { metaMethods } from './game-meta.js';
 import { dealMethods } from './game-deal.js';
+import { resumeMethods } from './game-resume.js';
 
 // Music-hook thresholds (stingers are implemented by the audio track; every
 // call below uses optional chaining so nothing breaks if they land later):
@@ -199,6 +201,7 @@ export class EpidemicSimulator {
             notify: (msg) => showNotification(msg, 'info'),
             onResetProgress: () => {
                 this.save = resetSave(this.storage);
+                this.forgetRun();
                 window.location.reload();
             },
         });
@@ -255,6 +258,8 @@ export class EpidemicSimulator {
         });
         document.getElementById('pause-game').addEventListener('click', () => this.togglePause());
         document.getElementById('resume-game').addEventListener('click', () => this.togglePause());
+        // Round 87: the way out of a level (src/game-resume.js).
+        document.getElementById('leave-level')?.addEventListener('click', () => this.leaveLevel());
         // Round 18: leaving the app mid-level pauses the game (see shouldAutoPause).
         document.addEventListener('visibilitychange', () => {
             if (shouldAutoPause({ hidden: document.hidden, screen: this.currentScreen, gameState: this.gameState, wrapUp: this.wrapUp })) {
@@ -373,7 +378,10 @@ export class EpidemicSimulator {
         this.audio.setScene?.(screenName, this.currentLevel?.regionId); // planet ambience in a level
         this.screenGuards?.[screenName]?.arm();
 
-        if (screenName === 'welcome') refreshGlobeHome(); // back on the candy planet
+        if (screenName === 'welcome') {
+            refreshGlobeHome(); // back on the candy planet
+            this.refreshContinueEntry(); // a level that is waiting (round 87)
+        }
         if (screenName === 'menu') {
             this.refreshLevelSelect();
             this.audio.stopGameMusic(); // intro ambient loop yields to the menu theme
@@ -429,7 +437,8 @@ export class EpidemicSimulator {
         this.threat = { value: rules.threat, pips: rules.pips };
     }
 
-    async startGame() {
+    // resume: a level that was waiting (src/game-resume.js, round 87), or null.
+    async startGame({ resume = null } = {}) {
         if (this.startingGame) return;
         this.disarmNextDay?.();
         setPowerUpRowOpen(false);
@@ -445,7 +454,7 @@ export class EpidemicSimulator {
                 const { NetworkView } = await this.viewLoader.load();
                 this.view = new NetworkView();
             } catch (err) {
-                showNotification('Could not load the map. Tap Begin Containment to try again.', 'info');
+                showNotification(`Could not load the map. Tap ${resume ? 'Continue' : 'Begin Containment'} to try again.`, 'info');
                 return;
             } finally {
                 this.startingGame = false;
@@ -459,6 +468,12 @@ export class EpidemicSimulator {
         // made while the briefing was up (src/game-deal.js). Retry this web
         // and Show best play open the same deal again.
         this.createNetwork();
+        if (resume) {
+            this.gameState = resume.state;
+            this.network = resume.network;
+            this.hintsUsed = resume.hintsUsed;
+            this.runSavedFor = resume.state;
+        }
         this.selectedTool = null;
         showToolHint('');
         this.closeShop();
@@ -467,7 +482,9 @@ export class EpidemicSimulator {
         // Item 29 (c): the people wear the clothes of the level's land.
         const civ = civilizationForLevel(this.currentLevel);
         // Round 53: a new crowd of different people for this play.
-        castLevel(civ);
+        // Round 87: a level carried on keeps its people, so the seed is kept.
+        this.castSeed = resume?.castSeed ?? randomSeed();
+        castLevel(civ, this.castSeed);
         this.view.setCivilization?.(civ);
         setFaceCivilization(civ);
         // Wide audience: the planet's colours tint the HUD, sky and tray too.
@@ -503,6 +520,8 @@ export class EpidemicSimulator {
             showNotification(LEVEL_NEEDS_GRAPHICS, 'error', { duration: LEVEL_NOTICE_MS });
             return;
         }
+        // Round 87: a level left from the pause card leaves the view paused.
+        this.view.setPaused?.(false);
         this.view.update(this.network.nodes, this.network.links, true);
         this.updateUI();
         this.showScreen('game');
@@ -517,6 +536,12 @@ export class EpidemicSimulator {
         // explained in play the first time it is met (src/ui/rule-card.js).
         if (this.currentLevel && (this.currentLevel.variant || this.currentLevel.mechanics) && !this.demo) {
             import('./ui/rule-card.js').then((m) => m.startRuleCard(this));
+        }
+        if (resume) {
+            showNotification(`Back where you left off: day ${this.gameState.day}.`, 'info');
+            // The spread may already have been over when the app closed.
+            this.maybeWrapUp();
+            return;
         }
         addLogEntry(this.gameState.day, `Simulation started for ${this.currentScenario.name}.`, true);
     }
@@ -1061,6 +1086,7 @@ export class EpidemicSimulator {
         this.applyResultsActions(outcome);
         this.refreshDealActions(stars);
         this.settleMeta(outcome, stats, stars, fundingEarned + bonus.total); // goals, Daily, Gentle offer
+        this.forgetRun(); // banked: nothing left to continue (round 87)
         this.showScreen('game-over');
     }
 
@@ -1248,6 +1274,7 @@ export class EpidemicSimulator {
         if (this.nextDayArmed && this.nextDayArmed.sig !== movesSignature(this.gameState)) this.disarmNextDay();
         this.refreshMetaHud(); // Hint price, Undo button
         this.refreshNextStep();
+        this.rememberRun(); // the level survives the app being closed (round 87)
     }
 
     // Spread is over and the only move left is to isolate the sick, but
@@ -1308,3 +1335,5 @@ export class EpidemicSimulator {
 Object.assign(EpidemicSimulator.prototype, metaMethods);
 // Dealing, par, Retry this web and Show best play live in src/game-deal.js.
 Object.assign(EpidemicSimulator.prototype, dealMethods);
+// Continue a level and Back to star map live in src/game-resume.js.
+Object.assign(EpidemicSimulator.prototype, resumeMethods);

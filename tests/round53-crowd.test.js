@@ -69,7 +69,7 @@ describe('every level is a crowd of different people (round 53)', () => {
 
     it('the game casts a new crowd every level and the web and tokens use it', () => {
         const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
-        expect(game).toMatch(/castLevel\(civ\);\s*this\.view\.setCivilization/);
+        expect(game).toMatch(/castLevel\(civ, this\.castSeed\);\s*this\.view\.setCivilization/);
         const view = readFileSync(new URL('../src/ui/network-view-3d.js', import.meta.url), 'utf8');
         expect(view).toContain('const look = lookFor(node.id);');
         expect(view).toContain('const tex = faceFor(obj, obj.node.state, frame);');

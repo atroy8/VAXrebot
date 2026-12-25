@@ -82,7 +82,7 @@ describe('round 83: mountGlobeHome picks the note from the real WebGL state', ()
 
 describe('round 83: Begin Containment never fails silently', () => {
     const game = read('src/game.js');
-    const start = game.slice(game.indexOf('async startGame()'), game.indexOf('this.view.update(this.network.nodes, this.network.links, true);'));
+    const start = game.slice(game.indexOf('async startGame('), game.indexOf('this.view.update(this.network.nodes, this.network.links, true);'));
 
     it('checks WebGL before loading the view and says why it stops', () => {
         expect(start).toMatch(/if \(!this\.view && !webglAvailable\(\)\) \{\s*showNotification\(LEVEL_NEEDS_GRAPHICS, 'error', \{ duration: LEVEL_NOTICE_MS \}\);\s*return;/);
