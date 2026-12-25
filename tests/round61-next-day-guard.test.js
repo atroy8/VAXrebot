@@ -66,7 +66,7 @@ describe('round 61: Next day asks for a second tap while red lines are open', ()
         expect(game).toMatch(/onNextDayTap\(\) \{/);
         // Moving to a new day, a new level, or a countdown clears the ask.
         expect(game).toMatch(/nextDay\(\) \{\n\s+this\.disarmNextDay\?\.\(\);/);
-        expect(game).toMatch(/async startGame\(\) \{\n\s+if \(this\.startingGame\) return;\n\s+this\.disarmNextDay\?\.\(\);/);
+        expect(game).toMatch(/async startGame\([^\n]*\) \{\n\s+if \(this\.startingGame\) return;\n\s+this\.disarmNextDay\?\.\(\);/);
         expect(game).toMatch(/btn\.classList\.remove\('confirming'\);\n\s+btn\.classList\.add\('counting'\);/);
         // Show best play and the care skip still call nextDay() themselves.
         const deal = read('src/game-deal.js') + read('src/game-meta.js') + game;
