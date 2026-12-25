@@ -158,7 +158,7 @@ describe('round 63: game wiring', () => {
         expect(game).toMatch(/toolId === 'powerUps'/);
         expect(game).toMatch(/getElementById\('powerup-row'\)\?\.addEventListener\('click', onTrayTap\)/);
         expect(game).toMatch(/nextDay\(\) \{[\s\S]{0,200}setPowerUpRowOpen\(false\)/);
-        expect(game).toMatch(/async startGame\(\) \{[\s\S]{0,200}setPowerUpRowOpen\(false\)/);
+        expect(game).toMatch(/async startGame\([^\n]*\) \{[\s\S]{0,200}setPowerUpRowOpen\(false\)/);
         expect(game).toMatch(/isPowerUp\(toolId\)\) \{\s*setPowerUpRowOpen\(false\);/);
     });
 
