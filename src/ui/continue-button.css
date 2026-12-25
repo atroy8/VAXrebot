@@ -1,0 +1,36 @@
+/* Round 87: Continue, one row under the Daily button on the map and one row
+   above it on the title (meta.css places the Daily button). */
+.continue-btn {
+    position: absolute;
+    left: 50%;
+    top: calc(env(safe-area-inset-top, 0px) + 186px);
+    transform: translateX(-50%);
+    z-index: 6;
+    min-height: 48px;
+    min-width: 168px;
+    max-width: calc(100% - 48px);
+    padding: 6px 18px;
+    border-radius: 999px;
+    border: 2px solid #fff3c4;
+    background: linear-gradient(180deg, #ffd96a, #e9b02e);
+    color: #1a2763;
+    font-family: 'Fredoka', system-ui, sans-serif;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.15;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.continue-btn[hidden] { display: none; }
+.continue-btn:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+.continue-btn-title { font-weight: 700; font-size: 0.98rem; }
+.continue-btn-sub { font-size: 0.78rem; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.globe-home.on-start .continue-btn,
+.fallback-home .continue-btn { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 182px); }
+
+/* The pause card's way out of a level. */
+.leave-level-btn { display: none; }
+#game-screen.is-paused .leave-level-btn { display: block; width: 100%; min-height: 48px; }

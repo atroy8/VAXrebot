@@ -363,6 +363,7 @@ describe('round 86: the pure parts', () => {
     });
 
     it('main.js puts the Daily button back after a rebuild', () => {
-        expect(read('src/main.js')).toMatch(/onRemount: \(\) => window\.game\.mountDailyEntry\(\)/);
+        expect(read('src/main.js')).toMatch(/onRemount: \(\) => mountHomeButtons\(\)/);
+        expect(read('src/main.js')).toMatch(/mountHomeButtons = \(\) => \{\s*window\.game\.mountDailyEntry\(\);/);
     });
 });
