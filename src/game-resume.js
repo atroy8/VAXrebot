@@ -13,6 +13,8 @@ import { isLevelUnlocked } from './progress.js';
 import { mountContinueButton, refreshContinueButton } from './ui/continue-button.js';
 import { clearTravelPlan } from './ui/travel-marks.js';
 import { setPowerUpRowOpen, showNotification } from './ui/panels.js';
+import { pauseGoalText, restartConfirmText, restartOffered, renderPauseCard, armRestartButton, RESTART_CONFIRM_MS } from './ui/pause-card.js';
+import './ui/pause-card.css';
 
 export const resumeMethods = {
     // Called at the end of every updateUI(). Cheap: one small JSON string.
@@ -117,5 +119,56 @@ export const resumeMethods = {
         // later must not inherit this one's bubble.
         import('./ui/coach.js').then((m) => m.stopCoach()).catch(() => {});
         this.showScreen('welcome');
+    },
+
+    // ---- Pause card (round 88) ---------------------------------------------
+    canRestart() {
+        const state = this.gameState;
+        return !!this.deal && restartOffered({ started: runStarted(state), gameOver: !!state?.gameOver, demo: !!this.demo, daily: this.daily });
+    },
+
+    refreshPauseCard() {
+        clearTimeout(this.restartTimer);
+        this.restartArmed = false;
+        const restart = this.canRestart();
+        const text = this.demo
+            ? ''
+            : pauseGoalText({ par: this.deal?.par, stats: this.gameState?.stats, goal: this.currentScenario?.goal || null, canRestart: restart });
+        renderPauseCard({ text, restart });
+    },
+
+    // The first tap asks, the second one starts the web over.
+    onRestartTap() {
+        if (!this.gameState?.paused || !this.canRestart()) return undefined;
+        if (this.restartArmed) return this.restartLevel();
+        armRestartButton(restartConfirmText(this.gameState));
+        this.haptics.play('tool');
+        this.restartArmed = true;
+        this.restartTimer = setTimeout(() => this.refreshPauseCard(), RESTART_CONFIRM_MS);
+        return undefined;
+    },
+
+    // The same deal and the same people from day 1. It is not a finished try:
+    // nothing is paid and no loss is counted. Hints already taken still count,
+    // or starting over would hand out free hints for ever.
+    async restartLevel() {
+        if (this.startingGame || !this.canRestart()) return;
+        clearTimeout(this.restartTimer);
+        this.restartArmed = false;
+        clearTimeout(this.careSkipTimer);
+        const card = this.wrapUp?.card;
+        this.endWrapUp();
+        card?.remove();
+        document.getElementById('game-screen').classList.remove('wrapping-up');
+        document.getElementById('notification-container')?.replaceChildren();
+        await this.startGame({ restart: { castSeed: this.castSeed, hintsUsed: this.hintsUsed || 0 } });
+        // The view could not start again: the briefing has the way back in.
+        if (!this.view) {
+            this.showScreen('briefing');
+            return;
+        }
+        // The old try must not come back through Continue.
+        this.forgetRun();
+        showNotification('Same web, day 1. Good luck.', 'info');
     },
 };

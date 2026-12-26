@@ -260,6 +260,8 @@ export class EpidemicSimulator {
         document.getElementById('resume-game').addEventListener('click', () => this.togglePause());
         // Round 87: the way out of a level (src/game-resume.js).
         document.getElementById('leave-level')?.addEventListener('click', () => this.leaveLevel());
+        // Round 88: the same web from day 1 (src/game-resume.js).
+        document.getElementById('restart-level')?.addEventListener('click', () => this.onRestartTap());
         // Round 18: leaving the app mid-level pauses the game (see shouldAutoPause).
         document.addEventListener('visibilitychange', () => {
             if (shouldAutoPause({ hidden: document.hidden, screen: this.currentScreen, gameState: this.gameState, wrapUp: this.wrapUp })) {
@@ -438,7 +440,8 @@ export class EpidemicSimulator {
     }
 
     // resume: a level that was waiting (src/game-resume.js, round 87), or null.
-    async startGame({ resume = null } = {}) {
+    // restart: { castSeed, hintsUsed } of the same web started over (round 88).
+    async startGame({ resume = null, restart = null } = {}) {
         if (this.startingGame) return;
         this.disarmNextDay?.();
         setPowerUpRowOpen(false);
@@ -473,17 +476,22 @@ export class EpidemicSimulator {
             this.network = resume.network;
             this.hintsUsed = resume.hintsUsed;
             this.runSavedFor = resume.state;
+        } else if (restart) {
+            this.hintsUsed = restart.hintsUsed;
+            this.gameState.stats.hintsUsed = restart.hintsUsed;
         }
         this.selectedTool = null;
         showToolHint('');
         this.closeShop();
         document.getElementById('game-screen').classList.remove('is-paused');
         document.getElementById('pause-game').setAttribute('aria-pressed', 'false');
+        // A level left from the pause card left the button reading Resume.
+        document.getElementById('pause-game').setAttribute('aria-label', 'Pause');
         // Item 29 (c): the people wear the clothes of the level's land.
         const civ = civilizationForLevel(this.currentLevel);
         // Round 53: a new crowd of different people for this play.
         // Round 87: a level carried on keeps its people, so the seed is kept.
-        this.castSeed = resume?.castSeed ?? randomSeed();
+        this.castSeed = (resume || restart)?.castSeed ?? randomSeed();
         castLevel(civ, this.castSeed);
         this.view.setCivilization?.(civ);
         setFaceCivilization(civ);
@@ -1324,6 +1332,7 @@ export class EpidemicSimulator {
         // D3 side: NetworkView exposes its force simulation through
         // setPaused(), which calls .stop() / .restart() internally.
         this.view.setPaused(this.gameState.paused);
+        this.refreshPauseCard(); // the 3 star target and Start this web over
         if (this.gameState.paused) this.autoAdvance.cancel();
         else this.afterAction();
         this.updateUI();

@@ -1,0 +1,28 @@
+/* Round 88: the pause card's 3 star target and Start this web over. */
+.pause-goal, .restart-level-btn { display: none; }
+#game-screen.is-paused .pause-goal:not([hidden]) {
+    display: block;
+    margin: 0;
+    width: 100%;
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    color: #1a2763;
+}
+#game-screen.is-paused .restart-level-btn:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    line-height: 1.2;
+}
+#game-screen.is-paused .restart-level-btn.confirming {
+    background: #b3261e;
+    border-color: #7f1712;
+    color: #ffffff;
+}
+.restart-level-btn .confirm-main { font-weight: 700; }
+.restart-level-btn .confirm-sub { font-size: 0.78rem; font-weight: 600; }
