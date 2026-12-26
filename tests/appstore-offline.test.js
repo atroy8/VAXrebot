@@ -99,7 +99,7 @@ describe('privacy and support pages describe the app as it is now', () => {
     it('gives a way to get in touch, and help for the newer features', () => {
         expect(support).toMatch(/<h2>Contact<\/h2>/);
         expect(support).toContain('github.com/atroy8/VAXrebot/issues');
-        expect(privacy).toContain('contact link on <a href="./support.html">');
+        expect(privacy).toContain('see <a href="./support.html">Help and support</a>');
         for (const phrase of ['Gentle mode', 'Hint', 'Undo', 'Test', 'Mask', 'not medical advice']) expect(support).toContain(phrase);
     });
 });

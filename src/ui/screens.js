@@ -1,3 +1,6 @@
+import { canShowStarMap, mountFallbackHome, webglAvailable } from './globe-fallback.js';
+import { createRebuildBudget } from './globe-resume.js';
+
 // Screen manager: toggles the .active screen. Theme-music start/stop lives in
 // game.js (it owns the current screen), not here.
 
@@ -25,15 +28,48 @@ export function resetShellScroll(el) {
 // game.selectLevel, so levels start through the existing briefing flow.
 let globeMounted = false;
 let globeApi = null;
-export function mountGlobeHome({ onPlayLevel } = {}) {
-    const screen = document.getElementById('welcome-screen');
+// Round 82: when WebGL is missing or the 3D view fails to start, the home
+// screen falls back to a title with Play that opens the level list
+// (src/ui/globe-fallback.js), so the game is never stuck on "Loading".
+// Round 86: a map that lost its WebGL context for good is replaced by a new
+// one in the same place. onRemount runs after that, because the home screen's
+// contents were replaced (main.js puts the Daily button back).
+export function mountGlobeHome({ onPlayLevel, onShowLevelList, onRemount, webgl = canShowStarMap, hasWebGL = () => webglAvailable(), loadGlobe = () => import('./globe-view.js') } = {}) {
+    const screen = typeof document !== 'undefined' ? document.getElementById('welcome-screen') : null;
     if (!screen || globeMounted) return Promise.resolve();
     globeMounted = true;
-    // Lazy import: keeps three.js out of the initial bundle path.
-    return import('./globe-view.js').then((m) => {
-        globeApi = m.initGlobeView(screen, { onPlayLevel });
+    const budget = createRebuildBudget();
+    const fallback = (err, { stopped = false } = {}) => {
+        if (err) console.warn('3D star map unavailable, showing the level list instead.', err);
+        globeApi = mountFallbackHome(screen, { onPlay: onShowLevelList, webgl: hasWebGL(), stopped });
         return globeApi;
-    });
+    };
+    if (!webgl()) return Promise.resolve(fallback());
+    // Lazy import: keeps three.js out of the initial bundle path.
+    return Promise.resolve()
+        .then(loadGlobe)
+        .then((m) => {
+            const mount = (resume = null) => {
+                globeApi = m.initGlobeView(screen, { onPlayLevel, resume, onContextGone: rebuild });
+                return globeApi;
+            };
+            const rebuild = (snapshot) => {
+                try {
+                    globeApi?.dispose?.();
+                    if (!budget.allow()) throw new Error('The star map keeps losing its graphics.');
+                    mount(snapshot);
+                } catch (err) {
+                    fallback(err, { stopped: true });
+                }
+                onRemount?.();
+            };
+            return mount();
+        })
+        .catch((err) => fallback(err));
+}
+
+export function globeHomeIsFallback() {
+    return Boolean(globeApi?.fallback);
 }
 
 // Re-read the save so stars, the road and prize boxes show new progress.

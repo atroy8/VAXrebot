@@ -112,7 +112,7 @@ describe('web backdrop (item 22)', () => {
 
     it('each level paints its planet before the web is set up, from the lazy view chunk', () => {
         const game = fs.readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
-        expect(game).toMatch(/paintBackdrop\?\.\(this\.currentLevel\?\.regionId\);\s*this\.view\.setup\(/);
+        expect(game).toMatch(/paintBackdrop\?\.\(this\.currentLevel\?\.regionId\);\s*(try \{\s*)?this\.view\.setup\(/);
         expect(game).not.toMatch(/planet-palettes|web-backdrop/); // keeps the entry bundle small
         const view = fs.readFileSync(new URL('../src/ui/network-view-3d.js', import.meta.url), 'utf8');
         expect(view).toMatch(/paintBackdrop\(regionId\)/);

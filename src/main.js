@@ -10,9 +10,17 @@ import './ui/native-shell.js';
 
         document.addEventListener('DOMContentLoaded', () => {
             window.game = new EpidemicSimulator();
+            const mountHomeButtons = () => {
+                window.game.mountDailyEntry();
+                window.game.mountContinueEntry();
+            };
             // The 3D globe replaces the video intro as the home/start screen.
             // Level taps route through the existing briefing flow.
-            mountGlobeHome({ onPlayLevel: (levelId) => window.game.selectLevel(levelId) })?.then?.(() => window.game.mountDailyEntry());
+            mountGlobeHome({
+                onPlayLevel: (levelId) => window.game.selectLevel(levelId),
+                onShowLevelList: () => window.game.showScreen('menu'),
+                onRemount: () => mountHomeButtons(),
+            })?.then?.(() => mountHomeButtons());
             // Story prologue on first launch, over the start page; Settings can replay it.
             maybeShowPrologue();
             bindPrologueReplay();
