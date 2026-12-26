@@ -10,6 +10,7 @@ import { GRAPHICS_STOPPED } from '../src/ui/globe-fallback.js';
 import { LEVELS, levelById } from '../src/config/levels.js';
 import { createMemoryBackend, freshSave, writeSave, loadSave } from '../src/save.js';
 import { EpidemicSimulator } from '../src/game.js';
+import { COACH_FLAG } from '../src/ui/coach-model.js';
 import { castLevel, personFor } from '../src/ui/people.js';
 
 vi.hoisted(() => {
@@ -180,7 +181,7 @@ describe('the game keeps a level through a restart', () => {
             addEventListener() {}, removeEventListener() {},
         };
         vi.stubGlobal('document', doc);
-        vi.stubGlobal('window', { matchMedia: () => ({ matches: true }), addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, innerWidth: 390, innerHeight: 844 });
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: true }), addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, innerWidth: 390, innerHeight: 844, performance, setTimeout: () => 0, setInterval: () => 0, clearInterval() {}, cancelAnimationFrame() {}, localStorage: { getItem: (k) => (k === COACH_FLAG ? 'true' : null), setItem() {} } });
         vi.stubGlobal('requestAnimationFrame', () => 0);
         vi.stubGlobal('cancelAnimationFrame', () => {});
         storage = createMemoryBackend();
@@ -188,8 +189,9 @@ describe('the game keeps a level through a restart', () => {
         writeSave(storage, save);
         ({ tools } = await import('../src/config/tools.js'));
     });
-    afterEach(() => {
+    afterEach(async () => {
         vi.useRealTimers();
+        await vi.dynamicImportSettled(); // the game's lazy imports, while the page is still there
         vi.unstubAllGlobals();
     });
 

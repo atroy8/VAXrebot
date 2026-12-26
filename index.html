@@ -188,11 +188,13 @@
 
                 <div class="game-footer" id="game-footer">
                     <div class="pause-title">Paused</div>
+                    <p class="pause-goal" id="pause-goal" hidden></p>
                     <label class="volume-control">
                         <span class="volume-label">Volume</span>
                         <input type="range" id="master-volume" min="0" max="1" step="0.05" value="0.3" aria-label="Volume">
                     </label>
                     <button type="button" class="btn btn--primary resume-btn" id="resume-game">Resume</button>
+                    <button type="button" class="btn btn--secondary restart-level-btn" id="restart-level" hidden>Start this web over</button>
                     <button type="button" class="btn btn--secondary leave-level-btn" id="leave-level">Back to star map</button>
                 </div>
             </div>

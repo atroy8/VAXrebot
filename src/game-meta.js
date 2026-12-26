@@ -244,6 +244,10 @@ export const metaMethods = {
         const date = localDateString();
         const level = dailyLevel(date);
         this.syncSave();
+        // Round 88: today's attempt is played once, so if it is waiting half
+        // played, the Daily button goes on with it instead of dealing anew.
+        const waiting = this.waitingRun?.();
+        if (waiting && waiting.dailyDate === date && !dailyStatus(this.save.daily, date).done) return this.continueRun();
         this.daily = { date, practice: dailyStatus(this.save.daily, date).done };
         this.currentLevel = level;
         this.selectedDifficulty = level.difficultyId;
