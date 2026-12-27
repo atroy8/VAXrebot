@@ -2,7 +2,8 @@
 // the iOS app (a Capacitor WKWebView) instead of a browser tab.
 //
 // 1. Plugins. The game looks plugins up as window.Capacitor.Plugins.<Name>
-//    (src/ui/haptics.js, src/monetization/ad-provider-admob.js). That table
+//    (src/ui/haptics.js, src/save-backup.js,
+//    src/monetization/ad-provider-admob.js). That table
 //    is only filled when the page registers each plugin, so it happens here,
 //    before the game starts. AdMob is registered even while the ad SDK is not
 //    in the app yet: its calls then fail quietly and no ad shows, which is
@@ -21,7 +22,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { PUBLIC_PRIVACY_URL, PUBLIC_SUPPORT_URL } from './settings.js';
 
 export const NATIVE_CLASS = 'native-app';
-export const NATIVE_PLUGINS = Object.freeze(['Haptics', 'AdMob']);
+export const NATIVE_PLUGINS = Object.freeze(['Haptics', 'Preferences', 'AdMob']);
 export const NATIVE_VIEWPORT = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
 
 // Pages that ship inside the app but must open in Safari.
