@@ -79,12 +79,34 @@ export function createMemoryBackend() {
     };
 }
 
+// Round 89: the iPhone app keeps a second copy of the save
+// (src/save-backup.js) and needs to hear when something was written.
+let writeListener = null;
+
+export function onStorageWrite(listener) {
+    writeListener = listener;
+}
+
+function announceWrites(ls) {
+    return {
+        getItem: (key) => ls.getItem(key),
+        setItem: (key, value) => {
+            ls.setItem(key, value);
+            writeListener?.();
+        },
+        removeItem: (key) => {
+            ls.removeItem(key);
+            writeListener?.();
+        },
+    };
+}
+
 export function createLocalStorageBackend() {
     try {
         const probe = '__vaxrebot_probe__';
         window.localStorage.setItem(probe, '1');
         window.localStorage.removeItem(probe);
-        return window.localStorage;
+        return announceWrites(window.localStorage);
     } catch {
         return null;
     }
@@ -123,6 +145,16 @@ function isValidSave(data) {
         data.levels &&
         typeof data.levels === 'object'
     );
+}
+
+// Is this stored text a save the game can load?
+export function isReadableSave(raw) {
+    if (!raw) return false;
+    try {
+        return !!isValidSave(JSON.parse(raw));
+    } catch {
+        return false;
+    }
 }
 
 // Normalize a loaded save to the current schema: v1 saves gain empty

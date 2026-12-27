@@ -8,12 +8,14 @@
   Generate Privacy Report in the Organizer).
 
   It describes only the app's own code. Today that code collects nothing,
-  tracks nobody and calls none of Apple's "required reason" APIs: progress
-  lives in the web view's local storage, which belongs to WebKit and needs no
-  entry here. Capacitor and the Haptics plugin ship their own (empty)
-  manifests. When the AdMob and RevenueCat SDKs arrive, they bring their own
+  tracks nobody. Progress lives in the web view's local storage, which belongs
+  to WebKit and needs no entry here. Since round 89 the app also keeps a
+  second copy of it in UserDefaults, through the Capacitor Preferences plugin.
+  UserDefaults is one of Apple's "required reason" APIs, and that plugin ships
+  no manifest of its own, so the entry is here: CA92.1, data that only this
+  app reads and writes. Capacitor ships its own (empty) manifest. When the AdMob and RevenueCat SDKs arrive, they bring their own
   manifests too, so leave this file as it is unless the game's own Swift code
-  starts using UserDefaults, file timestamps, disk space or boot time.
+  starts using file timestamps, disk space or boot time.
   tests/round60-privacy-manifest.test.js keeps it in step with
   store/app-privacy.md and src/config/ads.js.
 -->
@@ -26,6 +28,15 @@
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

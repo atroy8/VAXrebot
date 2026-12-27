@@ -54,9 +54,11 @@ describe('iOS privacy manifest (round 60)', () => {
         expect(read('store/app-privacy.md')).toMatch(/## 1\. What the game itself collects\s+Nothing\./);
     });
 
-    it('declares no required reason API, and the app Swift code really uses none', () => {
+    it('declares UserDefaults for the save copy (round 89) and nothing else, and the app Swift code uses none', () => {
         const keys = topLevelKeys(read(MANIFEST));
-        expect(keys.NSPrivacyAccessedAPITypes).toBe('<array/>');
+        const declared = [...read(MANIFEST).matchAll(/<string>(NSPrivacyAccessedAPICategory\w+)<\/string>/g)].map((m) => m[1]);
+        expect(declared).toEqual(['NSPrivacyAccessedAPICategoryUserDefaults']);
+        expect(keys.NSPrivacyAccessedAPITypes).toContain('<string>CA92.1</string>');
         // Apple's required reason API families. If the app's own Swift starts
         // using one, it must be declared in the manifest with its reason code.
         const risky = /UserDefaults|creationDate|modificationDate|contentModificationDate|systemUptime|mach_absolute_time|volumeAvailableCapacity|statfs|activeInputModes/;
