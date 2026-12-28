@@ -64,6 +64,7 @@ body:has(.onboarding-overlay) .settings-fab { display: none; }
     text-align: left; text-decoration: none; cursor: pointer;
 }
 .settings-switch input { width: 24px; height: 24px; flex: none; }
+.settings-switch .settings-volume { width: min(55%, 200px); height: 44px; margin: -8px 0; accent-color: var(--ai-600, #2a4f9e); }
 .settings-danger { color: #b02a37; border-color: #f1aeb5; background: #fff5f5; }
 
 .ad-overlay {

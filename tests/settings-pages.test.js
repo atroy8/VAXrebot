@@ -46,8 +46,12 @@ describe('privacy and support pages (item 9)', () => {
         const html = read('public/privacy.html');
         const covered = {
             'vaxrebot-save-v1': ['level progress', 'stars', 'in-game gold', 'power-up charges'],
+            'vaxrebot-run-v1': ['level you are in the middle of'],
+            'vaxrebot-backup-v1': ['second copy'],
             'vaxrebot-monetization-v1': ['own Remove Ads'],
+            'vaxrebot-ads-preview': ['sample ad preview is on'],
             'vaxrebot_music_enabled': ['music'],
+            'vaxrebot_volume': ['volume'],
             'vaxrebot_sound_prefs': ['sound effects', 'planet ambience', 'crowd voices'],
             'vaxrebot-haptics-v1': ['vibration'],
             'galactic-outbreak.view-3d.v1': ['2D or 3D'],

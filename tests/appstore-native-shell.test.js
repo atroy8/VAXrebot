@@ -45,10 +45,10 @@ describe('native shell: plugins', () => {
             seen.push(name);
             cap.Plugins[name] = { name };
         };
-        expect(NATIVE_PLUGINS).toEqual(['Haptics', 'AdMob']);
-        expect(registerNativePlugins(cap, register)).toEqual(['Haptics', 'AdMob']);
-        expect(registerNativePlugins(cap, register)).toEqual(['Haptics', 'AdMob']);
-        expect(seen).toEqual(['Haptics', 'AdMob']);
+        expect(NATIVE_PLUGINS).toEqual(['Haptics', 'Preferences', 'AdMob']);
+        expect(registerNativePlugins(cap, register)).toEqual(['Haptics', 'Preferences', 'AdMob']);
+        expect(registerNativePlugins(cap, register)).toEqual(['Haptics', 'Preferences', 'AdMob']);
+        expect(seen).toEqual(['Haptics', 'Preferences', 'AdMob']);
     });
 
     it('survives a plugin that cannot register', () => {
@@ -57,7 +57,7 @@ describe('native shell: plugins', () => {
             if (name === 'Haptics') throw new Error('no');
             cap.Plugins[name] = {};
         };
-        expect(registerNativePlugins(cap, register)).toEqual(['AdMob']);
+        expect(registerNativePlugins(cap, register)).toEqual(['Preferences', 'AdMob']);
     });
 
     it('makes the app pick the AdMob adapter, never the labeled web sample ad', async () => {
@@ -140,7 +140,7 @@ describe('native shell: links open outside the app', () => {
             win: { location: { href: app }, open: (url, target) => opened.push([url, target]) },
             register: (name) => { cap.Plugins[name] = {}; },
         });
-        expect(out).toEqual({ native: true, plugins: ['Haptics', 'AdMob'] });
+        expect(out).toEqual({ native: true, plugins: ['Haptics', 'Preferences', 'AdMob'] });
         expect(doc.classes.has(NATIVE_CLASS)).toBe(true);
         expect(doc.viewport.content).toBe(NATIVE_VIEWPORT);
         expect(NATIVE_VIEWPORT).toContain('viewport-fit=cover');

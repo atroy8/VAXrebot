@@ -24,7 +24,13 @@ export const WEB_PURCHASE_NOTE = 'Purchases arrive with the App Store version.';
 // adsRemoved: the player owns Remove Ads (or the web preview pretends so).
 // privacyOptions: Google's consent tool says this player must be able to
 //   change their ad consent (round 76), so the app offers "Ad privacy choices".
-export function adsSettingsModel({ native = false, adsLive = false, purchasesLive = false, adsRemoved = false, privacyOptions = false } = {}) {
+// webPreview: on the web, whether the sample ad and this section show at all
+//   (round 79, src/monetization/web-ads-preview.js). Off while the store
+//   version has no ads, unless a playtester opened the game with ?ads=preview.
+export function adsSettingsModel({ native = false, adsLive = false, purchasesLive = false, adsRemoved = false, privacyOptions = false, webPreview = true } = {}) {
+    if (!native && webPreview === false) {
+        return { show: false, note: null, removeAds: false, restore: false, previewSwitch: false, purchaseNote: null, privacyOptions: false };
+    }
     if (!native) {
         return {
             show: true,
@@ -59,7 +65,8 @@ export function adsSettingsModel({ native = false, adsLive = false, purchasesLiv
 // calls then fail quietly), so the provider alone cannot say whether ads are
 // live: isPluginAvailable asks the native side whether the plugin is really
 // compiled in.
-export function adsContextFrom({ capacitor, provider, purchasesLive = false } = {}) {
+// webPreview (round 79) is passed through when given, for the web Ads section.
+export function adsContextFrom({ capacitor, provider, purchasesLive = false, webPreview } = {}) {
     let native = false;
     let sdk = false;
     try {
@@ -70,10 +77,12 @@ export function adsContextFrom({ capacitor, provider, purchasesLive = false } = 
         sdk = false;
     }
     const adsLive = native && sdk && provider?.kind === 'admob';
-    return {
+    const context = {
         native,
         adsLive,
         purchasesLive: native && purchasesLive === true,
         privacyOptions: adsLive && provider?.privacyOptionsRequired === true,
     };
+    if (webPreview !== undefined) context.webPreview = webPreview === true;
+    return context;
 }

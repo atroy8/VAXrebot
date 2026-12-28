@@ -1,0 +1,23 @@
+/* Round 82: the home screen when WebGL cannot start (globe-fallback.js). */
+.fallback-home {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 50% 40%, rgba(236, 210, 126, 0.16), transparent 55%),
+        linear-gradient(180deg, var(--ai-900, #0b1838), var(--ai-700, #1b2f6b));
+}
+.fallback-home .start-page { pointer-events: auto; }
+.fallback-note {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(320px, calc(100% - 48px));
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--ai-100, #e8eef8);
+}
+.fallback-home .daily-btn { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); }

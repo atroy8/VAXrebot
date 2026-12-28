@@ -2,7 +2,8 @@
 #
 # Manual only: it runs when someone presses "Run workflow" on the Actions tab,
 # never on a push. It needs the four secrets below (store/RELEASE.md, step 5)
-# and fails at the "Check secrets" step with a clear message if one is missing.
+# and fails at the "Check secrets" step with a clear message if one is
+# missing or pasted wrong (scripts/check-asc-secrets.mjs).
 #
 #   ASC_KEY_ID       App Store Connect API key id, 10 characters
 #   ASC_ISSUER_ID    App Store Connect issuer id, a UUID
@@ -46,17 +47,6 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
     steps:
-      - name: Check secrets
-        run: |
-          missing=""
-          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8 APPLE_TEAM_ID; do
-            if [ -z "${!name}" ]; then missing="$missing $name"; fi
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets:$missing. See store/RELEASE.md, step 5."
-            exit 1
-          fi
-
       - name: Check out
         uses: actions/checkout@v4
 
@@ -65,6 +55,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      # Checks that each secret is there and has the right shape (lengths, the
+      # BEGIN and END lines of the key) and names the one to fix. It never
+      # prints a value. Runs before npm ci so a bad paste fails in seconds.
+      - name: Check secrets
+        run: node scripts/check-asc-secrets.mjs
 
       - name: Install dependencies
         run: npm ci

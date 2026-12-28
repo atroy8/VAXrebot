@@ -25,6 +25,21 @@ import { voiceDesc, createVoiceLimiter } from './audio-voices.js';
 export const SOUND_PREFS_KEY = 'vaxrebot_sound_prefs';
 export const SOUND_PREF_DEFAULTS = Object.freeze({ effects: true, ambience: true, voices: true });
 
+// Round 90: the volume slider's place, kept between launches. Until then every
+// launch started at the default again, even for a player who had turned it off.
+export const VOLUME_KEY = 'vaxrebot_volume';
+export const DEFAULT_VOLUME = 0.3;
+
+export function readVolume(storage) {
+    try {
+        const raw = storage.getItem(VOLUME_KEY);
+        const v = Number(raw);
+        return raw !== null && raw !== '' && v >= 0 && v <= 1 ? v : DEFAULT_VOLUME;
+    } catch (e) {
+        return DEFAULT_VOLUME;
+    }
+}
+
 export function readSoundPrefs(storage) {
     try {
         const saved = JSON.parse(storage.getItem(SOUND_PREFS_KEY) || '{}') || {};
@@ -86,6 +101,7 @@ export class AudioEngine {
         this.ambience = null;
         this.ambienceBus = null;
         this.soundPrefs = readSoundPrefs(typeof localStorage === 'undefined' ? null : localStorage);
+        this.volume = readVolume(typeof localStorage === 'undefined' ? null : localStorage);
         this.voiceLimiter = createVoiceLimiter();
         this.scene = { screen: null, planetId: null };
         this.nightBurst = { at: -10, count: 0 };
@@ -97,7 +113,7 @@ export class AudioEngine {
         try {
             this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
             this.masterGain = this.audioContext.createGain();
-            this.masterGain.gain.value = 0.3; // Default volume
+            this.masterGain.gain.value = this.volume;
             this.masterGain.connect(this.audioContext.destination);
 
             // Separate buses so music can sit at a modest level under SFX.
@@ -177,9 +193,22 @@ export class AudioEngine {
 
     // Master volume (0..1). Replaces the old direct masterGain access.
     setVolume(value) {
-        if (this.masterGain) {
-            this.masterGain.gain.value = Number(value) || 0;
-        }
+        this.volume = Math.max(0, Math.min(1, Number(value) || 0));
+        if (this.masterGain) this.masterGain.gain.value = this.volume;
+        try {
+            localStorage.setItem(VOLUME_KEY, String(this.volume));
+        } catch (e) { /* storage unavailable; keep in-memory value */ }
+    }
+
+    getVolume() {
+        return this.volume;
+    }
+
+    // iOS pauses the sound for a call, an alarm or Siri; the context then says
+    // 'interrupted', not 'suspended'. Asking too early is refused, quietly.
+    _wake() {
+        const ctx = this.audioContext;
+        if (ctx && ctx.state !== 'running') ctx.resume()?.catch?.(() => {});
     }
 
     // ------------------------------------------------------------------
@@ -202,7 +231,7 @@ export class AudioEngine {
             const player = this.sfxPlayer;
             if (!player || !this._audible()) return null;
             const ctx = this.audioContext;
-            if (ctx.state === 'suspended') ctx.resume();
+            this._wake();
             const now = ctx.currentTime;
             const id = Number(opts.id) || 0;
             let semis = 0;
@@ -351,7 +380,7 @@ export class AudioEngine {
         // after a call or the lock screen, so keep resuming on real taps.
         const unlock = (e) => {
             try {
-                if (this.audioContext && this.audioContext.state !== 'running') this.audioContext.resume();
+                this._wake();
                 if (e.type === 'click' && e.target?.closest?.(TAP_SELECTOR)) this.sfx('tap');
             } catch (err) { /* ignore */ }
         };
@@ -363,7 +392,7 @@ export class AudioEngine {
             if (!this.audioContext) return;
             try {
                 if (document.hidden) this.audioContext.suspend();
-                else if (this.hadGesture) this.audioContext.resume();
+                else if (this.hadGesture) this._wake();
             } catch (e) { /* ignore */ }
         });
     }
@@ -391,7 +420,7 @@ export class AudioEngine {
             this.songWanted = false;
             this.resumeAfterResults = false;
             const ctx = this.audioContext;
-            if (ctx.state === 'suspended') ctx.resume();
+            this._wake();
             if (this.song) return; // already playing
 
             const arrangement = arrangementForScreen(this.getScreen());
