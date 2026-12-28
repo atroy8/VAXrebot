@@ -35,7 +35,7 @@ describe('round 81: seller name and contact', () => {
 
     it('privacy questions go to the same email', () => {
         expect(privacy).toContain(`mailto:${EMAIL}`);
-        expect(privacy).toContain('Last updated December 26, 2026.');
+        expect(privacy).toContain('Last updated December 28, 2026.');
     });
 
     it('no em dashes in the changed pages', () => {

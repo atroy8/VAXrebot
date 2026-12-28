@@ -66,6 +66,7 @@ import { lessonFor, debriefLine } from './config/lessons.js';
 import { noResponseCases, avertedSummary } from './sim/counterfactual.js';
 import { renderAverted } from './ui/averted.js';
 import { resultsActions } from './ui/results-actions.js';
+import { resultsGate } from './ui/star-gate.js';
 import { resultsHeadline } from './ui/results-headline.js';
 import { resultsLeadSlots } from './ui/results-lead.js';
 import { civilizationForLevel } from './config/civilizations.js';
@@ -360,9 +361,10 @@ export class EpidemicSimulator {
         });
 
         // Volume control
-        document.getElementById('master-volume').addEventListener('input', (e) => {
-            this.audio.setVolume(e.target.value);
-        });
+        // Round 90: the slider opens where the player left it.
+        const volume = document.getElementById('master-volume');
+        volume.value = String(this.audio.getVolume());
+        volume.addEventListener('input', (e) => this.audio.setVolume(e.target.value));
         this.bindMeta(); // Hint, Undo, Gentle offer, Daily share (src/game-meta.js)
         this.bindDeal(); // Retry this web, Show best play (src/game-deal.js)
     }
@@ -1047,6 +1049,7 @@ export class EpidemicSimulator {
         // Care bonus for the people looked after (wins only), paid on top.
         const bonus = this.daily?.practice ? { lines: [], total: 0 } : careBonus(outcome, stats, this.currentLevel);
         let chests = [];
+        this.saveBeforeResults = this.save;
         if (this.currentLevel && !this.daily) {
             const before = this.save;
             this.save = recordCompletion(this.save, this.currentLevel.id, outcome, stats);
@@ -1101,7 +1104,15 @@ export class EpidemicSimulator {
     // Round 34: Next level leads a win, Try again leads a loss, and the map
     // is always there (src/ui/results-actions.js).
     applyResultsActions(outcome) {
-        const plan = resultsActions({ outcome, levelId: this.currentLevel?.id, save: this.save, levels: LEVELS, regions: REGIONS });
+        const facts = { outcome, levelId: this.currentLevel?.id, save: this.save, levels: LEVELS, regions: REGIONS };
+        // Round 90: too few stars for the next planet, or just enough now.
+        const gate = resultsGate({ ...facts, before: this.saveBeforeResults });
+        const plan = resultsActions({ ...facts, gate });
+        const gateEl = document.getElementById('results-gate');
+        if (gateEl) {
+            gateEl.textContent = gate ? gate.text : '';
+            gateEl.hidden = !gate;
+        }
         this.nextLevelId = plan.nextLevelId;
         const buttons = {
             replay: document.getElementById('play-again'),
@@ -1111,7 +1122,10 @@ export class EpidemicSimulator {
         if (!buttons.replay || !buttons.map) return;
         buttons.replay.textContent = plan.replayLabel;
         buttons.map.textContent = plan.mapLabel;
-        if (buttons.next) buttons.next.hidden = plan.primary !== 'next';
+        if (buttons.next) {
+            buttons.next.hidden = plan.primary !== 'next';
+            if (plan.nextLabel) buttons.next.textContent = plan.nextLabel;
+        }
         for (const [key, btn] of Object.entries(buttons)) {
             if (!btn) continue;
             btn.classList.toggle('btn--primary', key === plan.primary);
@@ -1332,6 +1346,8 @@ export class EpidemicSimulator {
         // D3 side: NetworkView exposes its force simulation through
         // setPaused(), which calls .stop() / .restart() internally.
         this.view.setPaused(this.gameState.paused);
+        // Settings has the same slider, so the pause card reads it afresh.
+        document.getElementById('master-volume').value = String(this.audio.getVolume?.() ?? 0.3);
         this.refreshPauseCard(); // the 3 star target and Start this web over
         if (this.gameState.paused) this.autoAdvance.cancel();
         else this.afterAction();

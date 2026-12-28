@@ -76,3 +76,19 @@
 
 #game-over-screen .results-based-on[hidden],
 #game-over-screen .results-based-on:empty { display: none; }
+
+/* Round 90: the next planet's stars, under the reward (star-gate.js). */
+#game-over-screen .results-gate {
+    margin: 10px auto 0;
+    max-width: 34ch;
+    padding: 8px 14px;
+    border-radius: 14px;
+    border: 2px solid var(--kin-400, #e2b93b);
+    background: #fff8e1;
+    color: var(--ai-800, #13265a);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+#game-over-screen .results-gate[hidden] { display: none; }

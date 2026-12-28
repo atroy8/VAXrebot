@@ -31,8 +31,11 @@ export function nextLevelInPlanet({ levelId, save, levels, regions }) {
 }
 
 // What the results buttons say and which one leads.
-// Returns { primary: 'next' | 'replay' | 'map', nextLevelId, replayLabel, mapLabel }.
-export function resultsActions({ outcome, levelId, save, levels, regions }) {
+// Returns { primary: 'next' | 'replay' | 'map', nextLevelId, nextLabel, replayLabel, mapLabel }.
+// gate: resultsGate() (star-gate.js), or null. While stars keep the next
+// planet shut, the leading button goes to the level with the most to win;
+// the win that opens the planet leads to the map, which flies there.
+export function resultsActions({ outcome, levelId, save, levels, regions, gate = null }) {
     const won = outcome === 'contained';
     if (!levelId) {
         return { primary: 'map', nextLevelId: null, replayLabel: RESULT_LABELS.replayWin, mapLabel: RESULT_LABELS.map };
@@ -40,9 +43,15 @@ export function resultsActions({ outcome, levelId, save, levels, regions }) {
     if (!won) {
         return { primary: 'replay', nextLevelId: null, replayLabel: RESULT_LABELS.replayLoss, mapLabel: RESULT_LABELS.map };
     }
+    if (gate?.open) {
+        return { primary: 'map', nextLevelId: null, replayLabel: RESULT_LABELS.replayWin, mapLabel: RESULT_LABELS.map };
+    }
+    if (gate?.best) {
+        return { primary: 'next', nextLevelId: gate.best.id, nextLabel: `Play level ${gate.best.index + 1}`, replayLabel: RESULT_LABELS.replayWin, mapLabel: RESULT_LABELS.mapShort };
+    }
     const next = nextLevelInPlanet({ levelId, save, levels, regions });
     if (next) {
-        return { primary: 'next', nextLevelId: next.id, replayLabel: RESULT_LABELS.replayWin, mapLabel: RESULT_LABELS.mapShort };
+        return { primary: 'next', nextLevelId: next.id, nextLabel: RESULT_LABELS.next, replayLabel: RESULT_LABELS.replayWin, mapLabel: RESULT_LABELS.mapShort };
     }
     return { primary: 'map', nextLevelId: null, replayLabel: RESULT_LABELS.replayWin, mapLabel: RESULT_LABELS.map };
 }

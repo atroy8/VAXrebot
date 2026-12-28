@@ -73,6 +73,8 @@
     touch-action: manipulation;
 }
 .globe-play[hidden] { display: none; }
+.globe-play > span { display: block; line-height: 1.2; }
+.globe-play-sub { font-size: 0.85rem; font-weight: 600; }
 .globe-play:active { transform: translateX(-50%) translateY(4px) scale(0.98); box-shadow: 0 2px 0 #0f7a3a; animation: none; }
 @keyframes playBreath { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.05); } }
 

@@ -301,6 +301,45 @@ describe('round 86: the star map rebuilds itself in the same place', () => {
         expect(screens.globeHomeIsFallback()).toBe(true);
     });
 
+    // Round 90: beating a planet with too few stars for the next one.
+    it('a planet that stays shut for want of stars: the map says so and points at a level to improve', async () => {
+        const { LEVELS } = await import('../src/config/levels.js');
+        const { SAVE_KEY, freshSave } = await import('../src/save.js');
+        const data = {};
+        window.localStorage = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
+        const keep = (stars) => {
+            data[SAVE_KEY] = JSON.stringify({ ...freshSave(), levels: Object.fromEntries(stars.map((s, i) => [LEVELS[i].id, { stars: s, completed: true, bestDeaths: 0 }])) });
+        };
+        const said = [];
+        const box = el();
+        box.appendChild = (c) => (said.push(c.textContent || c.innerHTML), c);
+        page.getElementById = (x) => (x === 'welcome-screen' ? screen : x === 'notification-container' ? box : null);
+        const button = () => screen.querySelector('#globe-play').innerHTML;
+
+        keep([3, 2, 1, 1, 1, 1, 1, 1, 1]);
+        await mount();
+        map().leaveTitle();
+        settle();
+        expect(button()).toContain('Play level 10');
+        expect(button()).not.toContain('star');
+
+        keep([3, 2, 1, 1, 1, 1, 1, 1, 1, 1]); // 13 stars, 15 needed
+        screens.refreshGlobeHome();
+        settle();
+        expect(map().state.nextIndex).toBe(2);
+        expect(button()).toContain('Play level 3 again');
+        expect(button()).toContain('2 more stars open Hanabi');
+        expect(said.join()).toContain('2 more stars open Hanabi. Level 3 still has 2 to win.');
+        expect(said.join()).not.toContain('New planet');
+
+        keep([3, 2, 3, 1, 1, 1, 1, 1, 1, 1]);
+        screens.refreshGlobeHome();
+        settle();
+        expect(map().state).toMatchObject({ nextIndex: 10, planet: 1, gate: null });
+        expect(button()).not.toContain('star');
+        expect(said.join()).toContain('New planet unlocked: Hanabi!');
+    });
+
     it('?gl=lose-map loses the map once, 4 seconds in, and it comes back', async () => {
         location.search = '?gl=lose-map';
         await mount();

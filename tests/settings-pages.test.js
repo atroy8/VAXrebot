@@ -51,6 +51,7 @@ describe('privacy and support pages (item 9)', () => {
             'vaxrebot-monetization-v1': ['own Remove Ads'],
             'vaxrebot-ads-preview': ['sample ad preview is on'],
             'vaxrebot_music_enabled': ['music'],
+            'vaxrebot_volume': ['volume'],
             'vaxrebot_sound_prefs': ['sound effects', 'planet ambience', 'crowd voices'],
             'vaxrebot-haptics-v1': ['vibration'],
             'galactic-outbreak.view-3d.v1': ['2D or 3D'],

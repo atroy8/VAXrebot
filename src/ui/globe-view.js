@@ -17,6 +17,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LEVELS, REGIONS } from '../config/levels.js';
 import { CHESTS } from '../config/chests.js';
 import { isLevelUnlocked, lockReason, levelRecord, totalStars } from '../progress.js';
+import { starGate, gateShort, gateNotice } from './star-gate.js';
 import { loadSave, createStorage } from '../save.js';
 import { showNotification } from './panels.js';
 import './globe-candy.css';
@@ -232,6 +233,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         levelMarkers: [],
         chestMarkers: [],
         nextIndex: resume?.nextIndex ?? 0,
+        gate: null, // round 90: starGate(), or null
         // 'title': the start page on one planet. 'galaxy': all three
         // systems. 'system': one sun and its planets. 'planet': flown down
         // to one planet.
@@ -1331,8 +1333,10 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
     }
 
     // Next mission: the first unlocked level not yet completed, else the
-    // furthest unlocked one.
+    // furthest unlocked one. Round 90: when only stars keep the next planet
+    // shut, the finished level with the most stars left to win.
     function findNextIndex() {
+        if (state.gate?.best) return state.gate.best.index;
         let last = 0;
         for (let i = 0; i < LEVELS.length; i++) {
             if (!isLevelUnlocked(state.save, LEVELS, REGIONS, LEVELS[i].id)) break;
@@ -1364,6 +1368,8 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         refreshHUD();
         const prevNext = state.nextIndex;
         const prevPlanet = planetOfLevelIndex(prevNext);
+        const prevMissing = state.gate?.missing;
+        state.gate = starGate({ save: state.save, levels: LEVELS, regions: REGIONS });
         state.nextIndex = findNextIndex();
         for (const p of planets) paintPlanet(p);
         for (const s of systems) paintSystem(s);
@@ -1371,7 +1377,8 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         for (const p of planets) buildPath(p);
         refreshChests();
         const next = state.levelMarkers[state.nextIndex];
-        playBtn.textContent = next && next.done ? `Play level ${state.nextIndex + 1} again` : `Play level ${state.nextIndex + 1}`;
+        const playText = next && next.done ? `Play level ${state.nextIndex + 1} again` : `Play level ${state.nextIndex + 1}`;
+        playBtn.innerHTML = `<span>${playText}</span>${state.gate ? `<span class="globe-play-sub">${gateShort(state.gate)}</span>` : ''}`;
         const nextPlanet = planetOfLevelIndex(state.nextIndex);
         const chestId = refresh.ran ? takeChestRequest() : null;
         if (!refresh.ran) {
@@ -1379,6 +1386,14 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
             enterTitle();
         } else if (chestId && openRequestedChest(chestId)) {
             // Handled: flying to the prize box.
+        } else if (state.gate) {
+            // Round 90: say what is missing when it changes, and turn to the
+            // level that has the most to win, never "New planet unlocked".
+            if (prevMissing !== state.gate.missing) showNotification(gateNotice(state.gate), 'info', { duration: 5000 });
+            if (prevNext !== state.nextIndex) {
+                if (nextPlanet !== prevPlanet) flyToPlanet(nextPlanet, { focusIndex: state.nextIndex, dur: 1600 });
+                else focusOn(state.nextIndex, 1200);
+            }
         } else if (prevNext !== state.nextIndex) {
             if (nextPlanet !== prevPlanet) {
                 const newSystem = planets[nextPlanet].systemIndex !== planets[prevPlanet].systemIndex;
@@ -1473,6 +1488,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         }
         updateChrome();
         refresh.ran = true; // not an app launch: keep the place, skip the title
+        state.gate = starGate({ save: state.save, levels: LEVELS, regions: REGIONS }); // already said
     }
 
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);

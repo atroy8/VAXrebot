@@ -26,7 +26,7 @@ export const SOUND_SWITCHES = [
     ['voices', 'Crowd voices'],
 ];
 
-export function settingsMarkup({ adsRemoved, ads = null, haptics = null, gentle = null, sound = null }) {
+export function settingsMarkup({ adsRemoved, ads = null, haptics = null, gentle = null, sound = null, volume = 0.3 }) {
     // Round 66: the Ads rows come from adsSettingsModel, so the iOS app never
     // shows placeholder purchase buttons or the web-only preview switch.
     const model = ads || adsSettingsModel({ native: false, adsRemoved: adsRemoved === true });
@@ -81,7 +81,11 @@ export function settingsMarkup({ adsRemoved, ads = null, haptics = null, gentle 
             ${
                 sound
                     ? `<section class="settings-group">
-                <h3>Sound</h3>${SOUND_SWITCHES.map(
+                <h3>Sound</h3>
+                <label class="settings-row settings-switch">
+                    <span>Volume</span>
+                    <input type="range" class="settings-volume" data-act="volume" min="0" max="1" step="0.05" value="${volume}">
+                </label>${SOUND_SWITCHES.map(
                     ([key, label]) => `
                 <label class="settings-row settings-switch">
                     <span>${label}</span>
@@ -133,7 +137,7 @@ export function mountSettings({ monetization, adsContext = null, onAdPrivacy = n
         // Google's consent answer arrives after the game has started.
         const context = typeof adsContext === 'function' ? adsContext() : adsContext;
         const ads = adsSettingsModel({ ...(context || {}), adsRemoved });
-        backdrop.innerHTML = settingsMarkup({ adsRemoved, ads, haptics, gentle, sound });
+        backdrop.innerHTML = settingsMarkup({ adsRemoved, ads, haptics, gentle, sound, volume: audio?.getVolume?.() });
         document.body.appendChild(backdrop);
         backdrop.addEventListener('click', (e) => {
             if (e.target === backdrop) return close();
@@ -166,6 +170,9 @@ export function mountSettings({ monetization, adsContext = null, onAdPrivacy = n
                     onResetProgress?.();
                 }
             }
+        });
+        backdrop.addEventListener('input', (e) => {
+            if (e.target.dataset.act === 'volume') audio?.setVolume(e.target.value);
         });
         backdrop.addEventListener('change', (e) => {
             if (e.target.dataset.act === 'gentle') {
