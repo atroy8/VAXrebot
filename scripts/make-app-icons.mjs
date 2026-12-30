@@ -8,13 +8,13 @@
 //
 // Apple's rules for the icon: 1024 x 1024, square corners (iOS rounds them),
 // and no transparency. flatten() plus removeAlpha() below guarantee the last
-// one. The art is a citizen token from art/source/citizens.mjs, the same
-// cloisonne face the player protects in every level, on the game's navy.
+// one. The art is a masked emoji face wearing a planet's ring (round 91).
 import { mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { citizenSvg, GOLD, GOLD_LIGHT, GOLD_DARK } from '../art/source/citizens.mjs';
+import { GOLD, GOLD_LIGHT, GOLD_DARK } from '../art/source/citizens.mjs';
+import { emojiSvg } from '../art/source/emoji-faces.mjs';
 import { TITLE_GALACTIC, TITLE_OUTBREAK, TITLE_CAP_HEIGHT } from '../art/source/title-path.mjs';
 
 export const NAVY = '#0b1838';
@@ -39,22 +39,33 @@ const defs = `<defs>
     </linearGradient>
   </defs>`;
 
-// The token art is drawn in a 1024 box with the ring out to about 470 from
-// the centre. `scale` places it inside the icon; `safe` shrinks everything
-// into the middle 80 percent for Android style maskable icons.
-export function iconSvg({ size = ICON_SIZE, scale = 1.02, safe = false } = {}) {
+// Round 91 (Adam's pick, December 30): a cartoon emoji face in a mask,
+// wearing a planet's ring, from art/source/emoji-faces.mjs, the same faces
+// the player protects in every level. The ring goes behind the face, then
+// its near half crosses in front. `scale` places the art inside the icon;
+// `safe` shrinks it into the middle for Android style maskable icons.
+export const ICON_RING = '#ff9f5a';
+export function iconSvg({ size = ICON_SIZE, scale = 1, safe = false } = {}) {
     const s = safe ? scale * 0.74 : scale;
-    const token = citizenSvg('vaccinated', 'happy', { size: 1024, background: null })
+    const face = emojiSvg('quarantined', 'idle', { personality: 'brainy', ring: false, size: 1024 })
         .replace(/^<svg[^>]*>/, '')
         .replace(/<\/svg>\s*$/, '');
-    const stars = safe
-        ? ''
-        : [sparkle(92, 104, 46), sparkle(936, 132, 34, 0.9), sparkle(118, 912, 30, 0.85), sparkle(930, 906, 42)].join('');
+    const ring = (d) => `<path d="${d}" fill="none" stroke="${ICON_RING}" stroke-width="44" stroke-linecap="round" transform="rotate(-18 512 560)"/>`;
+    const back = ring('M 42 560 A 470 120 0 0 1 982 560');
+    const front = ring('M 42 560 A 470 120 0 0 0 982 560');
+    const dots = [[120, 140, 6], [880, 110, 5], [930, 420, 4], [90, 520, 5], [160, 880, 6], [860, 900, 5], [700, 70, 4], [300, 60, 4]]
+        .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" opacity="0.7"/>`)
+        .join('');
+    const stars = safe ? '' : dots + sparkle(170, 210, 40);
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">
-  ${defs}
+  <defs><radialGradient id="sky" cx="0.5" cy="0.42" r="0.75"><stop offset="0" stop-color="#2a1f6e"/><stop offset="1" stop-color="${NAVY}"/></radialGradient></defs>
   <rect width="1024" height="1024" fill="url(#sky)"/>
   ${stars}
-  <g transform="translate(512 512) scale(${s}) translate(-512 -512)">${token}</g>
+  <g transform="translate(512 512) scale(${s}) translate(-512 -512)">
+    ${back}
+    <svg x="132" y="110" width="760" height="760" viewBox="0 0 1024 1024">${face}</svg>
+    ${front}
+  </g>
 </svg>`;
 }
 

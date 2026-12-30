@@ -2,21 +2,21 @@ import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { iconSvg, splashSvg, renderIcon, renderPng, WEB_ICONS, NAVY, ICON_SIZE, SPLASH_SIZE } from '../scripts/make-app-icons.mjs';
+import { iconSvg, splashSvg, renderIcon, renderPng, WEB_ICONS, NAVY, ICON_SIZE, SPLASH_SIZE, ICON_RING } from '../scripts/make-app-icons.mjs';
 import { TITLE_GALACTIC, TITLE_OUTBREAK } from '../art/source/title-path.mjs';
 
 const file = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 
 describe('app icon (App Store pass)', () => {
-    it('draws a citizen token from the game art on the navy sky, with square corners', () => {
+    it('draws a masked emoji face with a planet's ring on the night sky, with square corners', () => {
         const svg = iconSvg();
         // Booleans, so a failure does not print the whole drawing.
         const has = (text) => svg.includes(text);
         expect(has('viewBox="0 0 1024 1024"')).toBe(true);
         expect(has('<rect width="1024" height="1024" fill="url(#sky)"/>')).toBe(true); // full bleed, square: iOS rounds the corners
         expect(has(NAVY)).toBe(true);
-        expect(has('clip-path="url(#inner)"')).toBe(true); // the token from art/source/citizens.mjs
-        expect(has('data-ring="double"')).toBe(true); // the protected citizen
+        expect(has('data-state="quarantined"')).toBe(true); // a masked emoji face from art/source/emoji-faces.mjs
+        expect(has(ICON_RING)).toBe(true); // wearing a planet's ring
         expect(has('<text')).toBe(false);
     });
 
