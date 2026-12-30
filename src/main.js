@@ -43,3 +43,7 @@ import './ui/native-shell.js';
         document.addEventListener('DOMContentLoaded', () => {
             startWithBackup(saveBackup(), startGame, { doc: document, onRestored: () => showNotification(RESTORED_TEXT, 'info', { duration: 6000 }) });
         });
+
+// Temporary probe hook (branch claude/go-ios-probe only).
+import { emojiSvg as __emojiSvg, PERSONALITIES as __P, FRAMES as __F } from '../art/source/emoji-faces.mjs';
+window.__goProbe = { PERSONALITIES: __P, FRAMES: __F, url: (p, s, f) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(__emojiSvg(s, f, { personality: p, size: 192 })) };
