@@ -154,6 +154,17 @@ export function startCoach(game, { storage = safeStorage(), doc = document, win 
         return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.height / 2, w: r.width, h: r.height, round: 16 };
     };
 
+    // Round 91: on phones the care box is a row just above the tools. A tip
+    // about a tool sits above that row, so Treating, Kept safe and Cured stay
+    // in view: the anchor's reach (r) grows to the row's top edge.
+    const clearOfCareRow = (anchor) => {
+        if (!anchor) return anchor;
+        const care = doc.getElementById('care-box');
+        const r = care && care.getBoundingClientRect();
+        if (!r || !r.height || r.bottom > anchor.y) return anchor;
+        return { ...anchor, r: Math.max(anchor.r, anchor.y - r.top + 2) };
+    };
+
     // Every red line on screen, as screen segments.
     function riskLines() {
         const view = game.view;
@@ -176,8 +187,8 @@ export function startCoach(game, { storage = safeStorage(), doc = document, win 
     function anchorFor(s) {
         const a = s.anchor;
         const view = game.view;
-        if (a.type === 'tool') return rectAnchor(doc.querySelector(`#tools-list [data-tool="${a.id}"]`));
-        if (a.type === 'next-day') return rectAnchor(doc.getElementById('next-day'));
+        if (a.type === 'tool') return clearOfCareRow(rectAnchor(doc.querySelector(`#tools-list [data-tool="${a.id}"]`)));
+        if (a.type === 'next-day') return clearOfCareRow(rectAnchor(doc.getElementById('next-day')));
         if (!view || !view.nodeObjs || !view.screenPoint) return null;
         if (a.type === 'sick') {
             for (const obj of view.nodeObjs.values()) {
