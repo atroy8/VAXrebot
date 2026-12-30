@@ -15,7 +15,7 @@ describe('app icon (App Store pass)', () => {
         expect(has('viewBox="0 0 1024 1024"')).toBe(true);
         expect(has('<rect width="1024" height="1024" fill="url(#sky)"/>')).toBe(true); // full bleed, square: iOS rounds the corners
         expect(has(NAVY)).toBe(true);
-        expect(has('data-state="quarantined"')).toBe(true); // a masked emoji face from art/source/emoji-faces.mjs
+        expect(has('M302 570 Q512 530')).toBe(true); // the mask of a quarantined emoji face (art/source/emoji-faces.mjs)
         expect(has(ICON_RING)).toBe(true); // wearing a planet's ring
         expect(has('<text')).toBe(false);
     });
