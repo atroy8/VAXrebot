@@ -62,7 +62,12 @@
         const skip = [...document.querySelectorAll('button,a')].find((b) => /^Skip tips/.test(b.textContent.trim()) && b.offsetParent);
         skip && skip.click();
         await sleep(3000);
-        const tex = () => [...(g.view.nodeObjs?.values?.() || [])].map((o) => { const im = o.sprite.material.map && o.sprite.material.map.image; return `${o.look && o.look.personality}:${im ? im.width + 'x' + im.height : 'none'}`; }).join(' ');
+        const tex = () => [...(g.view.nodeObjs?.values?.() || [])].map((o) => {
+            const im = o.sprite.material.map && o.sprite.material.map.image;
+            let box = '';
+            try { if (im && im.getContext) box = bbox(im.getContext('2d').getImageData(0, 0, im.width, im.height).data, im.width, im.height); else if (im) box = 'gl[' + glBox(im, im.width, im.height) + ']'; } catch (e) { box = 'err'; }
+            return `${o.look && o.look.personality}/${o.node.state}:${im ? im.width + 'x' + im.height : 'none'}:${box}`;
+        }).join(' ');
         L('tex2d', tex());
         L('shot "A');
         await sleep(2500);
