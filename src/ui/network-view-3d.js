@@ -1284,7 +1284,9 @@ export class NetworkView {
     fitTarget3d() {
         const pts = [];
         for (const o of this.nodeObjs.values()) if (!o.boxed) pts.push(o.pos);
-        return fitOrbit(pts, { fovDeg: this.camera.fov, aspect: this.camera.aspect, pad: FIT_PAD + 0.6 * (this.personScale - 1), yaw: this.cam3.yaw, pitch: this.cam3.pitch });
+        // Round 91: room for a sick person's pulsing ring (0.92 wide at its beat,
+        // times the person's scale), which was cut off at the bottom edge.
+        return fitOrbit(pts, { fovDeg: this.camera.fov, aspect: this.camera.aspect, pad: FIT_PAD + 0.2 + 0.95 * (this.personScale - 1), yaw: this.cam3.yaw, pitch: this.cam3.pitch });
     }
 
     // Turn the 3D web so the sick people are on the camera's side.
