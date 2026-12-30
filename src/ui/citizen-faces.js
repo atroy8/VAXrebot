@@ -8,6 +8,7 @@
 // bundled into the game.
 import { emojiSvg, FRAMES, PERSONALITIES } from '../../art/source/emoji-faces.mjs';
 import { CIV_ORDER } from '../config/civilizations.js';
+import { emojiFaceUrl } from './emoji-assets.js';
 
 export const DEFAULT_CIV = 'japan';
 // The face that stands in before a person's own face is drawn, and on the
@@ -30,6 +31,8 @@ const urls = new Map();
 export function citizenFaceUrl(civ, state, frame) {
     const known = FRAMES[state] && FRAMES[state].includes(frame) ? frame : 'idle';
     const who = standIn(civ);
+    const file = emojiFaceUrl(who, state, known);
+    if (file) return file;
     const key = `${who}|${state}|${known}`;
     let url = urls.get(key);
     if (!url) {
