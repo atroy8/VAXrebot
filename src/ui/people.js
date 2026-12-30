@@ -3,7 +3,13 @@
 // from other lands) comes from art/source/citizens.mjs and is drawn in the
 // browser as small SVG images, so variety costs no extra downloads. A
 // person's look follows their id, so they keep their face all level.
-import { castForLand, citizenSvg, seededRandom } from '../../art/source/citizens.mjs';
+//
+// Round 91: people are drawn as cartoon emoji faces (art/source/emoji-faces.mjs),
+// each with a personality. The cast still comes from citizens.mjs, because
+// names and roles follow the land, age and beard of each look, but the face
+// that shows is the emoji for the look's personality.
+import { castForLand, seededRandom } from '../../art/source/citizens.mjs';
+import { emojiSvg, PERSONALITIES } from '../../art/source/emoji-faces.mjs';
 import { createIdentityAssigner } from '../config/people-names.js';
 
 // Distinct looks per level. Ten keeps the web varied while bounding how many
@@ -11,7 +17,18 @@ import { createIdentityAssigner } from '../config/people-names.js';
 export const CAST_SIZE = 10;
 export const FACE_PX = 192;
 
-let cast = castForLand('japan', CAST_SIZE, seededRandom(1));
+// Gives each look of a cast its own personality, shuffled by rng, so the ten
+// people of a level all have different faces.
+function withPersonalities(looks, rng) {
+    const pick = PERSONALITIES.slice();
+    for (let i = pick.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [pick[i], pick[j]] = [pick[j], pick[i]];
+    }
+    return looks.map((look, i) => ({ ...look, personality: pick[i % pick.length] }));
+}
+
+let cast = withPersonalities(castForLand('japan', CAST_SIZE, seededRandom(1)), seededRandom(2));
 // Person id → index into the cast, shuffled per level so neighbours differ.
 let order = cast.map((_, i) => i);
 // Names and roles (src/config/people-names.js), handed out per person as
@@ -23,7 +40,7 @@ let people = [];
 // New cast for a level start. `seed` varies it between plays.
 export function castLevel(civ, seed = Math.floor(Math.random() * 1e9)) {
     const rng = seededRandom(seed);
-    cast = castForLand(civ, CAST_SIZE, rng);
+    cast = withPersonalities(castForLand(civ, CAST_SIZE, rng), rng);
     order = cast.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
@@ -58,7 +75,7 @@ export function lookFaceUrl(look, state, frame) {
     const key = `${look.key}|${state}|${frame}`;
     let url = urls.get(key);
     if (!url) {
-        url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(citizenSvg(state, frame, { look, background: null, size: FACE_PX }));
+        url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(emojiSvg(state, frame, { look, size: FACE_PX }));
         urls.set(key, url);
     }
     return url;

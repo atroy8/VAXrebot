@@ -1021,3 +1021,62 @@ html .network-container.has-backdrop.is-3d {
 /* Round 74: with the Key open, the strip sits just above the legend so the
    legend's last badge (Deceased) is not hidden under Cured. */
 .play-area--key-open .care-box[data-layout='strip'] { bottom: calc(var(--key-h, 72px) + 8px); }
+
+/* Round 91 (Adam's notes, December 30): on phones the care box moves under
+   the web, as one short row, so the web gets the whole width of the screen.
+   Each bin is a pill: a small stack of faces, the count and the label. The
+   row is in the page flow, so it never covers the web or the Key. */
+@media (max-width: 768px) {
+    .play-area { flex-direction: column; gap: 6px; }
+    .play-area .network-container { flex: 1 1 auto; min-height: 0; width: 100%; }
+    .play-area .care-box,
+    .play-area .care-box[data-layout='strip'] {
+        position: static;
+        flex: 0 0 auto;
+        flex-direction: row;
+        flex-basis: auto;
+        gap: 6px;
+        pointer-events: auto;
+    }
+    .play-area .care-box[data-layout='strip'] { justify-content: flex-end; }
+    .play-area .care-box .care-bin {
+        flex: 1 1 0;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 0;
+        min-height: 40px;
+        padding: 3px 8px 3px 5px;
+        border-radius: 999px;
+        opacity: 1;
+        box-shadow: none;
+    }
+    .play-area .care-box[data-layout='strip'] .care-bin { flex: 0 1 auto; }
+    .play-area .care-box .care-faces {
+        order: 0;
+        display: flex;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        align-items: center;
+        max-width: 54px;
+        --face: 28px;
+        gap: 0;
+    }
+    .play-area .care-box .care-faces .face-token + .face-token { margin-left: -14px; }
+    .play-area .care-box .care-faces .face-token:nth-child(n + 4) { display: none; }
+    .play-area .care-box .care-more { display: none; }
+    .play-area .care-box .care-bin-head { order: 1; flex-direction: row; }
+    .play-area .care-box .care-count { font-size: 1.1rem; line-height: 1; }
+    .play-area .care-box .care-label {
+        order: 2;
+        margin-top: 0;
+        font-size: 0.72rem;
+        line-height: 1.05;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .play-area--key-open .care-box[data-layout='strip'] { bottom: auto; }
+}

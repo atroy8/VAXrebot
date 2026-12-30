@@ -1,29 +1,40 @@
-// Item 29 (c), round 46: citizens dressed for their land. Every civilization
-// on the journey (src/config/civilizations.js) has its own 21 face frames,
-// drawn by npm run art:civ from art/source/citizens.mjs: same faces and
-// state cues everywhere, with that land's hair, headwear, clothes and skin
-// tone. Japan keeps the original set in src/assets/faces/.
+// Item 29 (c), round 46: citizens dressed for their land, drawn as PNG frames
+// (npm run art:civ, art/source/citizens.mjs).
 //
-// Only URLs are bundled here (Vite turns each PNG into a hashed file), so
-// the entry bundle stays small and a level loads just its own land's frames.
-const baseFaces = import.meta.glob('../assets/faces/*/*.png', { eager: true, query: '?url', import: 'default' });
-const civFaces = import.meta.glob('../assets/faces-civ/*/*.png', { eager: true, query: '?url', import: 'default' });
+// Round 91: people are cartoon emoji faces now (art/source/emoji-faces.mjs),
+// so the land's stand-in face is an emoji too: the same friendly face for
+// every land, drawn from SVG in the browser with no image files to load.
+// The old PNG frames stay in src/assets for the art tools but are no longer
+// bundled into the game.
+import { emojiSvg, FRAMES, PERSONALITIES } from '../../art/source/emoji-faces.mjs';
+import { CIV_ORDER } from '../config/civilizations.js';
 
 export const DEFAULT_CIV = 'japan';
+// The face that stands in before a person's own face is drawn, and on the
+// globe's land notes and the title planet: each land has its own personality,
+// so the title crowd, drawn from every land, is a mix.
+function standIn(civ) {
+    const i = CIV_ORDER.indexOf(civ);
+    return PERSONALITIES[(i < 0 ? 0 : i) % PERSONALITIES.length];
+}
+const PX = 192;
 
-export function hasCivFaces(civ) {
-    if (civ === DEFAULT_CIV) return true;
-    const prefix = `../assets/faces-civ/${civ}/`;
-    return Object.keys(civFaces).some((k) => k.startsWith(prefix));
+export function hasCivFaces() {
+    return true;
 }
 
-// URL of one frame (file name without .png, for example 'idle' or 'cough')
-// for a state in a civilization. Falls back to the land's idle frame, then
-// to the original Japanese frame, so a person never shows up blank.
+const urls = new Map();
+// URL of one frame (for example 'idle' or 'cough') for a state in a land. An
+// unknown land gets the first land's face, and an unknown frame falls back
+// to idle, so a person never shows up blank.
 export function citizenFaceUrl(civ, state, frame) {
-    if (civ && civ !== DEFAULT_CIV) {
-        const url = civFaces[`../assets/faces-civ/${civ}/${state}-${frame}.png`] || civFaces[`../assets/faces-civ/${civ}/${state}-idle.png`];
-        if (url) return url;
+    const known = FRAMES[state] && FRAMES[state].includes(frame) ? frame : 'idle';
+    const who = standIn(civ);
+    const key = `${who}|${state}|${known}`;
+    let url = urls.get(key);
+    if (!url) {
+        url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(emojiSvg(state, known, { personality: who, size: PX }));
+        urls.set(key, url);
     }
-    return baseFaces[`../assets/faces/${state}/${frame}.png`] || baseFaces[`../assets/faces/${state}/idle.png`] || '';
+    return url;
 }

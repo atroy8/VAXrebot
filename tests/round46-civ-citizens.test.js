@@ -86,15 +86,16 @@ describe('citizens dressed for their land (item 29 c)', () => {
         expect(bytes).toBeLessThan(2.5 * 1024 * 1024);
     });
 
-    it('the game finds every frame for every land, and falls back to Japan only when asked', () => {
+    it('the game finds every frame for every land, and an unknown frame falls back to idle', () => {
         for (const civ of CIV_ORDER) {
             expect(hasCivFaces(civ)).toBe(true);
             for (const [state, frames] of Object.entries(FRAMES)) {
                 for (const frame of frames) {
                     const url = citizenFaceUrl(civ, state, frame);
                     expect(url).toBeTruthy();
-                    if (civ === 'japan') expect(url).toContain(`faces/${state}/${frame}`);
-                    else expect(url).toContain(`faces-civ/${civ}/${state}-${frame}`);
+                    // Round 91: every land's stand-in face is the same emoji, drawn from SVG.
+                    expect(url.startsWith('data:image/svg+xml')).toBe(true);
+                    expect(decodeURIComponent(url)).toContain(`data-state="${state}"`);
                 }
             }
         }
@@ -130,19 +131,23 @@ describe('citizens dressed for their land (item 29 c)', () => {
         expect(faceCivilization()).toBe('andes');
         // Round 53: naming the land shows its face; with no land named the
         // token shows the level's crowd instead (tests/round53-crowd.test.js).
-        expect(faceTokenHtml('healthy', { civ: 'andes' })).toContain('faces-civ/andes/healthy-idle');
-        expect(faceTokenHtml('infected', { civ: 'andes' })).toContain('faces-civ/andes/infected-cough');
+        // Round 91: each land's face is an emoji with that land's personality.
+        expect(faceTokenHtml('healthy', { civ: 'andes' })).toContain(citizenFaceUrl('andes', 'healthy', 'idle'));
+        expect(faceTokenHtml('infected', { civ: 'andes' })).toContain(citizenFaceUrl('andes', 'infected', 'cough'));
         setFaceCivilization(null);
         expect(faceCivilization()).toBe('japan');
-        expect(faceTokenHtml('healthy', { civ: 'japan' })).toContain('faces/healthy/idle');
+        expect(faceTokenHtml('healthy', { civ: 'japan' })).toContain(citizenFaceUrl('japan', 'healthy', 'idle'));
+        expect(citizenFaceUrl('andes', 'healthy', 'idle')).not.toBe(citizenFaceUrl('japan', 'healthy', 'idle'));
     });
 
     it('the title planet crowd comes from all seven lands', () => {
         const civs = new Set(START_CROWD.map((_, i) => startCrowdCiv(i)));
         expect(civs.size).toBe(CIV_ORDER.length);
         const html = startPageMarkup();
-        expect(html).toContain('faces-civ/sahel/');
-        expect(html).toContain('faces-civ/persia/');
+        // Round 91: one emoji personality per land, so the crowd is a mix.
+        const faces = START_CROWD.map((state, i) => citizenFaceUrl(startCrowdCiv(i), state, 'idle'));
+        for (const url of faces) expect(html).toContain(url);
+        expect(new Set(START_CROWD.map((_, i) => citizenFaceUrl(startCrowdCiv(i), 'healthy', 'idle'))).size).toBe(CIV_ORDER.length);
     });
 
     it('the level card shows a citizen of the land, and the scenery people dress for it too', () => {
