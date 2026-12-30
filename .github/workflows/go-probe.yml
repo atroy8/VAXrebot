@@ -1,0 +1,32 @@
+# Temporary: in-game screenshots at iPhone size for reviewing a branch. Push to this branch only.
+name: Galactic probe shots
+on:
+  push:
+    branches: [claude/go-probe, claude/go-revisions]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npx vite build --base=./
+      - name: Shots
+        run: |
+          (npx vite preview --port 4320 --strictPort > /dev/null 2>&1 &)
+          sleep 4
+          STORE_SIZES=6.9-inch STORE_FORMAT=png STORE_OUT=probe-out node scripts/store-screenshots.mjs || true
+          ls -R probe-out | head -30
+      - name: Save small copies to a branch
+        run: |
+          mkdir -p probe-shots
+          for f in probe-out/*/*.png; do convert "$f" -resize 480x "probe-shots/${GITHUB_REF_NAME//\//-}-$(basename $f)"; done
+          git config user.name "probe"; git config user.email "probe@users.noreply.github.com"
+          git fetch -q origin claude/go-shots && git checkout -q -B shots origin/claude/go-shots || git checkout -q --orphan shots
+          git rm -rq --cached . > /dev/null 2>&1 || true
+          git add -f probe-shots && git commit -qm "Probe shots from ${GITHUB_REF_NAME} [skip ci]" && git push -q origin HEAD:claude/go-shots --force
