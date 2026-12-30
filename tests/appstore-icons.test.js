@@ -8,7 +8,7 @@ import { TITLE_GALACTIC, TITLE_OUTBREAK } from '../art/source/title-path.mjs';
 const file = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 
 describe('app icon (App Store pass)', () => {
-    it('draws a masked emoji face with a planet's ring on the night sky, with square corners', () => {
+    it('draws a masked emoji face with a planet ring on the night sky, with square corners', () => {
         const svg = iconSvg();
         // Booleans, so a failure does not print the whole drawing.
         const has = (text) => svg.includes(text);
