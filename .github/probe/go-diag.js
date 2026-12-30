@@ -70,15 +70,18 @@
         }).join(' ');
         L('tex2d', tex());
         L('shot "A');
-        await sleep(2500);
+        await sleep(20000);
         g.view.modeBtn && g.view.modeBtn.click();
         await sleep(3500);
         L('tex3d', tex());
         L('shot "B');
-        await sleep(2500);
+        await sleep(20000);
         g.view.modeBtn && g.view.modeBtn.click();
         await sleep(1500);
-        for (let d = 0; d < 3; d++) {
+        for (let d = 0; d < 2; d++) {
+            if (g.gameState.gameOver) break;
+            // a day of play: quarantine or cut where the tools allow
+            try { const sick = g.network.nodes.find((n) => !n.removed && n.state === 'infected'); const l = g.network.links.find((x) => (x.source === sick || x.target === sick)); if (l) { if (g.selectedTool !== 'severLink') g.selectTool('severLink', { hint: false }); g.handleLinkClick(null, l); } } catch (e) { L('play error', e.message); }
             const nd = document.getElementById('next-day');
             const day = g.gameState.day;
             nd && nd.click(); await sleep(400);
@@ -89,7 +92,7 @@
         }
         L('tex-after', tex());
         L('shot "C');
-        await sleep(2500);
+        await sleep(20000);
         L('done');
     })();
 })();

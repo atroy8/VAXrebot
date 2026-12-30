@@ -39,11 +39,8 @@ jobs:
             echo "booting $NAME $DEV"; xcrun simctl boot "$DEV"; perl -e 'alarm 240; exec @ARGV' xcrun simctl bootstatus "$DEV" -b > /dev/null || echo "bootstatus timed out"; echo booted
             xcrun simctl install "$DEV" dd/Build/Products/Debug-iphonesimulator/App.app
             ( xcrun simctl launch --console-pty "$DEV" com.adamtroy.galacticoutbreak > "console-$TAG.txt" 2>&1 & )
-            for i in A B C; do
-              for t in $(seq 1 180); do grep -aq "GOPROBE shot \"$i" "console-$TAG.txt" && break; sleep 0.5; done
-              sleep 1.2; xcrun simctl io "$DEV" screenshot "shot-$TAG-$i.png" > /dev/null 2>&1
-            done
-            for t in $(seq 1 30); do grep -aq "GOPROBE done" "console-$TAG.txt" && break; sleep 1; done
+            for n in $(seq -w 1 40); do sleep 5; xcrun simctl io "$DEV" screenshot "shot-$TAG-$n.png" > /dev/null 2>&1; done
+            for t in $(seq 1 60); do grep -aq "GOPROBE done" "console-$TAG.txt" && break; sleep 1; done
             echo "== $NAME"; grep -a "GOPROBE" "console-$TAG.txt" | cut -c1-1500
             cp "console-$TAG.txt" "probe-console-$TAG.txt"; tail -5 "console-$TAG.txt"
             xcrun simctl shutdown "$DEV"
@@ -52,7 +49,7 @@ jobs:
         if: always()
         run: |
           mkdir -p probe-shots
-          for f in shot-*.png; do sips -Z 900 "$f" --out "probe-shots/$f" > /dev/null; done
+          for f in shot-*.png; do sips -Z 700 "$f" --out "probe-shots/$f" > /dev/null; done
           for f in probe-console-*.txt; do grep -a "GOPROBE" "$f" > "probe-shots/$f" || true; done
           git config user.name "probe"; git config user.email "probe@users.noreply.github.com"
           git checkout -q --orphan shots; git rm -rq --cached . > /dev/null 2>&1 || true
