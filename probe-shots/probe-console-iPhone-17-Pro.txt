@@ -1,0 +1,31 @@
+⚡️  [log] - GOPROBE ua Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+⚡️  [log] - GOPROBE face sunny healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face shy healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face grumpy healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face brainy healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face goofy healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face dreamy healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face sporty healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face sprout healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face kitty healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE face bubbly healthy:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | exposed:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | infected:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | quarantined:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | vaccinated:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | recovered:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189] | dead:192x192/n192 gl[2,2-189,189] 2d[2,2-189,189]
+⚡️  [log] - GOPROBE begin true
+⚡️  [log] - GOPROBE shot "A
+⚡️  [log] - GOPROBE state 3 day 1 over false screen game
+⚡️  [log] - GOPROBE state 6 day 1 over false screen game
+⚡️  [log] - GOPROBE state 9 day 1 over false screen game
+⚡️  [log] - GOPROBE state 12 day 1 over false screen game
+⚡️  [log] - GOPROBE state 15 day 1 over false screen game
+⚡️  [log] - GOPROBE state 18 day 1 over false screen game
+⚡️  [log] - GOPROBE state 21 day 1 over false screen game
+⚡️  [log] - GOPROBE state 24 day 1 over false screen game
+⚡️  [log] - GOPROBE shot "B
+⚡️  [log] - GOPROBE state 28 day 1 over false screen game
+⚡️  [log] - GOPROBE state 31 day 1 over false screen game
+⚡️  [log] - GOPROBE state 34 day 1 over false screen game
+⚡️  [log] - GOPROBE state 37 day 1 over false screen game
+⚡️  [log] - GOPROBE state 40 day 1 over false screen game
+⚡️  [log] - GOPROBE state 43 day 1 over false screen game
+⚡️  [log] - GOPROBE state 46 day 1 over false screen game
+⚡️  [log] - GOPROBE state 49 day 1 over false screen game
+⚡️  [log] - GOPROBE done
