@@ -192,7 +192,7 @@ function dozeBubbles() {
 }
 
 // ---- one frame ----------------------------------------------------------------
-export function emojiSvg(state, frame = 'idle', { size = 192, background = null, look = null, personality = null } = {}) {
+export function emojiSvg(state, frame = 'idle', { size = 192, background = null, look = null, personality = null, ring = true } = {}) {
     const st = STATES[state] ? state : 'healthy';
     const p = personality || personalityOf(look);
     const ringFill = STATES[st].ring;
@@ -229,8 +229,8 @@ export function emojiSvg(state, frame = 'idle', { size = 192, background = null,
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024" data-personality="${p}" data-state="${st}">
   <defs><clipPath id="face"><circle cx="${CX}" cy="${CY}" r="${R}"/></clipPath></defs>
   ${bg}
-  <circle cx="512" cy="512" r="500" fill="${ringFill}"/>
-  <circle cx="512" cy="512" r="468" fill="${shade(ringFill, 0.28)}"/>
+  ${ring ? `<circle cx="512" cy="512" r="500" fill="${ringFill}"/>
+  <circle cx="512" cy="512" r="468" fill="${shade(ringFill, 0.28)}"/>` : ''}
   <g transform="translate(0 ${bounce}) ${tilt}" style="--face:${faceFill}">
     ${behindHead(p, faceFill)}
     <circle cx="${CX}" cy="${CY}" r="${R}" fill="${faceFill}" stroke="${INK}" stroke-width="26"/>
