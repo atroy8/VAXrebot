@@ -52,47 +52,21 @@
             }
         } else L('no __goProbe');
         const g = window.game;
-        g.selectLevel('tsukimi-3');
+        g.selectLevel('mizuho-6');
         await sleep(1800);
         const begin = [...document.querySelectorAll('button')].find((b) => /^Begin Containment/.test(b.textContent.trim()) && b.offsetParent);
         L('begin', !!begin);
         begin && begin.click();
         for (let i = 0; i < 100 && !(g.view && g.gameState && !g.gameState.gameOver); i++) await sleep(200);
-        await sleep(3000);
-        const skip = [...document.querySelectorAll('button,a')].find((b) => /^Skip tips/.test(b.textContent.trim()) && b.offsetParent);
-        skip && skip.click();
-        await sleep(3000);
-        const tex = () => [...(g.view.nodeObjs?.values?.() || [])].map((o) => {
-            const im = o.sprite.material.map && o.sprite.material.map.image;
-            let box = '';
-            try { if (im && im.getContext) box = bbox(im.getContext('2d').getImageData(0, 0, im.width, im.height).data, im.width, im.height); else if (im) box = 'gl[' + glBox(im, im.width, im.height) + ']'; } catch (e) { box = 'err'; }
-            return `${o.look && o.look.personality}/${o.node.state}:${im ? im.width + 'x' + im.height : 'none'}:${box}`;
-        }).join(' ');
-        L('tex2d', tex());
+        await sleep(2500);
+        const t0 = Date.now();
+        const watch = setInterval(() => L('state', Math.round((Date.now() - t0) / 1000), 'day', g.gameState && g.gameState.day, 'over', g.gameState && g.gameState.gameOver, 'screen', g.currentScreen), 3000);
         L('shot "A');
-        await sleep(20000);
+        await sleep(25000);
         g.view.modeBtn && g.view.modeBtn.click();
-        await sleep(3500);
-        L('tex3d', tex());
         L('shot "B');
-        await sleep(20000);
-        g.view.modeBtn && g.view.modeBtn.click();
-        await sleep(1500);
-        for (let d = 0; d < 2; d++) {
-            if (g.gameState.gameOver) break;
-            // a day of play: quarantine or cut where the tools allow
-            try { const sick = g.network.nodes.find((n) => !n.removed && n.state === 'infected'); const l = g.network.links.find((x) => (x.source === sick || x.target === sick)); if (l) { if (g.selectedTool !== 'severLink') g.selectTool('severLink', { hint: false }); g.handleLinkClick(null, l); } } catch (e) { L('play error', e.message); }
-            const nd = document.getElementById('next-day');
-            const day = g.gameState.day;
-            nd && nd.click(); await sleep(400);
-            const c = document.querySelector('#next-day.confirming'); c && c.click();
-            for (let i = 0; i < 60 && g.gameState.day === day && !g.gameState.gameOver; i++) await sleep(200);
-            await sleep(3000);
-            L('day', g.gameState.day, 'over', g.gameState.gameOver);
-        }
-        L('tex-after', tex());
-        L('shot "C');
-        await sleep(20000);
+        await sleep(25000);
+        clearInterval(watch);
         L('done');
     })();
 })();
