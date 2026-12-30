@@ -16,6 +16,7 @@
     "art:civ": "node scripts/draw-civ-faces.mjs",
     "build:ios": "vite build --base=./ && cap sync ios",
     "icons": "node scripts/make-app-icons.mjs",
+    "art:emoji": "node scripts/make-emoji-faces.mjs art/blender/renders",
     "store:screenshots": "node scripts/store-screenshots.mjs"
   },
   "dependencies": {

@@ -63,7 +63,7 @@ describe('every level is a crowd of different people (round 53)', () => {
         expect(lookFor(3)).toBe(lookFor(3));
         expect(lookFor(3 + CAST_SIZE)).toBe(lookFor(3));
         const url = lookFaceUrl(lookFor(0), 'healthy', 'idle');
-        expect(url.startsWith('data:image/svg+xml')).toBe(true);
+        expect(url).toMatch(/emoji\/[a-z]+\/healthy-idle\.webp/); // round 91: 3D emoji pictures
         expect(lookFaceUrl(lookFor(0), 'healthy', 'idle')).toBe(url);
     });
 

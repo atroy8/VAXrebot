@@ -9,7 +9,8 @@
 // names and roles follow the land, age and beard of each look, but the face
 // that shows is the emoji for the look's personality.
 import { castForLand, seededRandom } from '../../art/source/citizens.mjs';
-import { emojiSvg, PERSONALITIES } from '../../art/source/emoji-faces.mjs';
+import { emojiSvg, PERSONALITIES, personalityOf } from '../../art/source/emoji-faces.mjs';
+import { emojiFaceUrl } from './emoji-assets.js';
 import { createIdentityAssigner } from '../config/people-names.js';
 
 // Distinct looks per level. Ten keeps the web varied while bounding how many
@@ -70,8 +71,13 @@ export function personFor(id = 0) {
 }
 
 const urls = new Map();
-// Data URL of one face frame for a look, cached.
+// URL of one face frame for a look, cached: the 3D emoji picture for the
+// look's personality (src/assets/emoji, see emojiFaceUrl), or the flat SVG
+// face where a picture is missing.
 export function lookFaceUrl(look, state, frame) {
+    const personality = personalityOf(look);
+    const file = emojiFaceUrl(personality, state, frame);
+    if (file) return file;
     const key = `${look.key}|${state}|${frame}`;
     let url = urls.get(key);
     if (!url) {

@@ -93,9 +93,8 @@ describe('citizens dressed for their land (item 29 c)', () => {
                 for (const frame of frames) {
                     const url = citizenFaceUrl(civ, state, frame);
                     expect(url).toBeTruthy();
-                    // Round 91: every land's stand-in face is the same emoji, drawn from SVG.
-                    expect(url.startsWith('data:image/svg+xml')).toBe(true);
-                    expect(decodeURIComponent(url)).toContain(`data-state="${state}"`);
+                    // Round 91: each land's stand-in face is a 3D emoji picture.
+                    expect(url).toMatch(new RegExp(`emoji/[a-z]+/${state}-(${frame}|idle)\\.webp`));
                 }
             }
         }

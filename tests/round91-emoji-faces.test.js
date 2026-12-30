@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { emojiSvg, emojiCast, personalityOf, PERSONALITIES, STATES, FRAMES } from '../art/source/emoji-faces.mjs';
 import { castLevel, lookFor, lookFaceUrl, CAST_SIZE } from '../src/ui/people.js';
 import { citizenFaceUrl } from '../src/ui/citizen-faces.js';
+import { emojiFaceUrl, emojiFaceCount } from '../src/ui/emoji-assets.js';
 
 describe('emoji faces', () => {
     it('every personality draws every state and frame as clean SVG', () => {
@@ -45,9 +46,23 @@ describe('emoji faces', () => {
         const seen = new Set();
         for (let i = 0; i < CAST_SIZE; i++) seen.add(lookFor(i).personality);
         expect(seen.size).toBe(CAST_SIZE);
-        const url = decodeURIComponent(lookFaceUrl(lookFor(0), 'infected', 'cough'));
-        expect(url).toContain(`data-personality="${lookFor(0).personality}"`);
-        expect(decodeURIComponent(citizenFaceUrl('maya', 'healthy', 'idle'))).toContain('data-personality=');
+        expect(lookFaceUrl(lookFor(0), 'infected', 'cough')).toContain(`emoji/${lookFor(0).personality}/infected-cough.webp`);
+        expect(citizenFaceUrl('maya', 'healthy', 'idle')).toMatch(/emoji\/[a-z]+\/healthy-idle\.webp/);
+    });
+
+    it('every personality has a 3D picture for every state and frame, small enough to ship', () => {
+        expect(emojiFaceCount()).toBe(PERSONALITIES.length * Object.values(FRAMES).flat().length);
+        let bytes = 0;
+        for (const p of PERSONALITIES) {
+            for (const [state, frames] of Object.entries(FRAMES)) {
+                for (const frame of frames) {
+                    expect(emojiFaceUrl(p, state, frame)).toContain(`${p}/${state}-${frame}.webp`);
+                    bytes += fs.statSync(new URL(`../src/assets/emoji/${p}/${state}-${frame}.webp`, import.meta.url)).size;
+                }
+            }
+        }
+        expect(bytes).toBeLessThan(2.5 * 1024 * 1024);
+        expect(emojiFaceUrl('sunny', 'healthy', 'nope')).toBe(emojiFaceUrl('sunny', 'healthy', 'idle'));
     });
 
     it('on phones the care box is a row under the web', () => {
