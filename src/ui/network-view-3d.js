@@ -308,17 +308,48 @@ export function badgeKind(node) {
     return null;
 }
 
+// Round 91: faces are SVG drawn in the browser. On iPhone, WebKit shares one
+// decoded image per address, and the same face also shows as a small picture
+// on the title planet and the star map. A texture made straight from that
+// shared image then came out tiny and off-centre (Adam's playtest, December
+// 30). So every face texture gets its own address (a marker only textures
+// use) and is drawn into a canvas of a fixed size before it goes to the GPU.
+export const FACE_TEX_PX = 256;
+export function textureUrl(url) {
+    return url.startsWith('data:image/svg+xml') ? url + encodeURIComponent('<!--texture-->') : url;
+}
+function faceTexture(url, onReady) {
+    if (typeof document === 'undefined' || typeof Image === 'undefined') {
+        const tex = new THREE.Texture();
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = FACE_TEX_PX;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const img = new Image();
+    img.decoding = 'sync';
+    img.onload = () => {
+        const g = canvas.getContext('2d');
+        if (!g) return;
+        g.clearRect(0, 0, FACE_TEX_PX, FACE_TEX_PX);
+        g.drawImage(img, 0, 0, FACE_TEX_PX, FACE_TEX_PX);
+        tex.needsUpdate = true;
+        tex.userData.ready = true;
+        onReady?.(tex);
+    };
+    img.src = textureUrl(url);
+    return tex;
+}
+
 function loadFaceTextures(civ) {
-    const loader = new THREE.TextureLoader();
     const textures = {};
     for (const state of STATES) {
         textures[state] = {};
         const frames = { idle: 'idle.png', blink: 'blink.png', reaction: REACTION_FRAME[state] };
         for (const [frame, file] of Object.entries(frames)) {
-            const url = citizenFaceUrl(civ, state, file.replace(/\.png$/, ''));
-            const tex = loader.load(url);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            textures[state][frame] = tex;
+            textures[state][frame] = faceTexture(citizenFaceUrl(civ, state, file.replace(/\.png$/, '')));
         }
     }
     return textures;
@@ -338,16 +369,12 @@ let faceTextures = faceTexturesFor(DEFAULT_CIV);
 // (src/ui/people.js), drawn from SVG on first use. Until a frame is ready the
 // land's face stands in, so nobody is ever blank.
 const lookTextures = new Map();
-const lookLoader = new THREE.TextureLoader();
 function lookTexture(look, state, frame) {
     const file = frame === 'reaction' ? (REACTION_FRAME[state] || 'idle.png').replace(/\.png$/, '') : frame;
     const key = `${look.key}|${state}|${file}`;
     let tex = lookTextures.get(key);
     if (!tex) {
-        tex = lookLoader.load(lookFaceUrl(look, state, file), (t) => {
-            t.userData.ready = true;
-        });
-        tex.colorSpace = THREE.SRGBColorSpace;
+        tex = faceTexture(lookFaceUrl(look, state, file));
         lookTextures.set(key, tex);
     }
     return tex.userData.ready ? tex : null;
