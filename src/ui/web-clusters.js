@@ -622,3 +622,75 @@ export function nextFitBias(bias, got, want) {
     const next = Math.min(FIT_BIAS_MAX, Math.max(FIT_BIAS_MIN, bias * (want / got) ** 0.8));
     return Math.abs(next - bias) < 0.02 ? bias : next;
 }
+
+// ---- Round 92: roomier webs (Adam, January 1, 2027) ------------------------------
+// "Spread out the network as much as possible on each level, so that it is
+// easier to make the cuts." Measured on every level (scripts/measure-webs.mjs):
+// on a small iPhone the web used about three quarters of the width, the
+// median line showed only 20 px between its two faces, and on busy levels
+// some faces touched. After the usual layout, fillRoom():
+//   1. stretches the web along its short side until its shape matches the
+//      room (the camera is fitted to the other side, so faces keep their size
+//      and the gaps grow), at most ROOM_STRETCH_MAX times;
+//   2. pushes apart any two faces closer than ROOM_GAP face widths, centre to
+//      centre, and stretches once more.
+// A stretch along one axis never brings a face nearer a line, so lines that
+// were cleared of faces stay clear.
+export const ROOM_STRETCH_MAX = 1.8;
+export const ROOM_GAP = 1.5;
+
+function stretchToRoom(objs, pad, want) {
+    const got = spreadAspect(objs, pad);
+    if (!(got > 0) || !(want > 0)) return 1;
+    let cx = 0;
+    let cy = 0;
+    for (const o of objs) {
+        cx += o.pos.x;
+        cy += o.pos.y;
+    }
+    cx /= objs.length;
+    cy /= objs.length;
+    if (got < want) {
+        const k = Math.min(ROOM_STRETCH_MAX, want / got);
+        for (const o of objs) o.pos.x = cx + (o.pos.x - cx) * k;
+        return k;
+    }
+    const k = Math.min(ROOM_STRETCH_MAX, got / want);
+    for (const o of objs) o.pos.y = cy + (o.pos.y - cy) * k;
+    return k;
+}
+
+export function fillRoom(objs, { pad = 1.2, want = 1, face = 1.15, gap = ROOM_GAP, rounds = 40 } = {}) {
+    if (objs.length < 2) return { stretch: 1, pushed: 0 };
+    const stretch = stretchToRoom(objs, pad, want);
+    const min = face * gap;
+    let pushed = 0;
+    for (let round = 0; round < rounds; round++) {
+        let moved = 0;
+        for (let i = 0; i < objs.length; i++) {
+            for (let j = i + 1; j < objs.length; j++) {
+                const a = objs[i].pos;
+                const b = objs[j].pos;
+                let dx = b.x - a.x;
+                let dy = b.y - a.y;
+                let d = Math.hypot(dx, dy);
+                if (d >= min) continue;
+                if (d < 1e-6) {
+                    dx = 1;
+                    dy = (i + j) % 2 ? 0.5 : -0.5;
+                    d = Math.hypot(dx, dy);
+                }
+                const push = ((min - d) / d) * 0.5;
+                a.x -= dx * push;
+                a.y -= dy * push;
+                b.x += dx * push;
+                b.y += dy * push;
+                moved++;
+            }
+        }
+        pushed += moved;
+        if (!moved) break;
+    }
+    if (pushed) stretchToRoom(objs, pad, want);
+    return { stretch, pushed };
+}

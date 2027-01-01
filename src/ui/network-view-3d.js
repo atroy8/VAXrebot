@@ -59,7 +59,7 @@ import { linkStyle, LINK_WIDTHS, RISK_BEADS, riskBeads } from './link-style.js';
 import { NODE_MARKS, nodeMarks, MASKED_LINE, maskedEnds, maskedLine } from './node-marks.js';
 import { SPREAD, spreadPlan, spreadEase, shownState } from './spread-anim.js';
 import { makeRiskRoom, riskLineNeed, ringOrder, riskKey, newRiskLine } from './risk-room.js';
-import { layoutClustered, spreadAspect, nextFitBias, FIT_TRIES, FIT_TOLERANCE, settleClustered, assignGroups, clusterForces, clusterParams } from './web-clusters.js';
+import { layoutClustered, spreadAspect, nextFitBias, FIT_TRIES, FIT_TOLERANCE, settleClustered, assignGroups, clusterForces, clusterParams, fillRoom } from './web-clusters.js';
 import {
     LAYOUT_3D,
     ORBIT,
@@ -951,6 +951,8 @@ export class NetworkView {
             this.personScale = bestFit.scale;
             this._layoutParams = null;
         }
+        // Round 92: use the whole room, so lines are long enough to cut.
+        if (!this.is3d) this._roomFill = fillRoom(this.layoutObjs(), { pad: FIT_PAD + 0.6 * (this.personScale - 1), want: this.usableAspect(), face: FACE_SCALE * this.personScale });
         this.alpha = 0;
         for (const o of this.nodeObjs.values()) o.vel.set(0, 0, 0);
         this.frameNetwork();
