@@ -662,6 +662,12 @@ export class NetworkView {
                 this.updatePersonScale();
                 if (Math.abs(this.personScale - before) < 0.01) break;
             }
+            // Round 92: people may have grown; fill the room and keep them
+            // apart again, right after a level starts only.
+            if (!this.is3d && arr && arr.fresh && performance.now() - arr.at < REARRANGE_WINDOW_MS) {
+                this._roomFill = fillRoom(this.layoutObjs(), { pad: FIT_PAD + 0.6 * (this.personScale - 1), want: this.usableAspect(), face: FACE_SCALE * this.personScale });
+                this.frameNetwork();
+            }
         }
     }
 
@@ -1241,6 +1247,16 @@ export class NetworkView {
         });
     }
 
+    // Round 92: glide apart any two faces closer than ROOM_GAP face widths.
+    startApartGlide() {
+        const objs = this.layoutObjs();
+        const ghosts = objs.map((o) => ({ pos: { x: o.pos.x, y: o.pos.y, z: 0 }, pinned: o.pinned }));
+        if (!keepApart(ghosts, FACE_SCALE * this.personScale * ROOM_GAP)) return;
+        objs.forEach((o, i) => {
+            if (Math.hypot(ghosts[i].pos.x - o.pos.x, ghosts[i].pos.y - o.pos.y) > 1e-3) o.glideTo = { x: ghosts[i].pos.x, y: ghosts[i].pos.y };
+        });
+    }
+
     stepUntangleGlide() {
         for (const o of this.nodeObjs.values()) {
             if (!o.glideTo) continue;
@@ -1568,6 +1584,9 @@ export class NetworkView {
             if (this.alpha === 0 && maxSpeed < 0.002) {
                 this.physicsSettled = true;
                 if (this.untanglePending && !this.is3d) this.startUntangleGlide();
+                // Round 92: the web moved on its own; glide apart anyone it
+                // pushed onto someone else.
+                else if (!this.is3d) this.startApartGlide();
             }
         }
         // Round 65: room for a red line that just appeared, once the web is

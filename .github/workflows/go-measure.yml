@@ -21,7 +21,7 @@ jobs:
         run: |
           (npx vite preview --port 4320 --strictPort > /dev/null 2>&1 &)
           sleep 4
-          MEASURE_LEVELS=mizuho-8,hanabi-9,hanabi-5,yukimi-4,sango-2,hotaru-2,yukimi-10,kaminari-9,kaminari-10,sango-10 node scripts/measure-webs.mjs | tee measure.txt
+          node scripts/measure-webs.mjs | tee measure.txt
       - name: Save the numbers to a branch
         if: always()
         run: |

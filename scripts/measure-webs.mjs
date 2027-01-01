@@ -52,7 +52,7 @@ for (const name of (process.env.MEASURE_SIZES || 'se,max').split(',')) {
             await page.waitForTimeout(1400);
             await page.getByRole('button', { name: /^Begin Containment/ }).filter({ visible: true }).first().tap({ force: true, timeout: 6000 });
             await page.waitForFunction(() => window.game.view && window.game.view.physicsSettled && window.game.gameState && window.game.gameState.day === 1, null, { timeout: 20000 });
-            await page.waitForTimeout(1800);
+            await page.waitForTimeout(3000);
             const m = await page.evaluate(() => {
                 const v = window.game.view;
                 const rect = v.container.getBoundingClientRect();
