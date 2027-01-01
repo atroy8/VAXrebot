@@ -1,0 +1,22 @@
+{"size":"se","home":"start"}
+{"size":"se","home":"system-0"}
+{"size":"se","home":"system-1"}
+{"size":"se","home":"system-2"}
+{"size":"se","home":"planet-0"}
+{"size":"se","home":"planet-3"}
+{"size":"se","home":"planet-5"}
+{"size":"se","home":"planet-6"}
+{"size":"se","home":"galaxy"}
+{"size":"se","id":"mizuho-4","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost"}
+{"size":"se","id":"yukimi-6","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost | Traveller, moves at night"}
+{"size":"max","home":"start"}
+{"size":"max","home":"system-0"}
+{"size":"max","home":"system-1"}
+{"size":"max","home":"system-2"}
+{"size":"max","home":"planet-0"}
+{"size":"max","home":"planet-3"}
+{"size":"max","home":"planet-5"}
+{"size":"max","home":"planet-6"}
+{"size":"max","home":"galaxy"}
+{"size":"max","id":"mizuho-4","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost"}
+{"size":"max","id":"yukimi-6","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost | Traveller, moves at night"}
