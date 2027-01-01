@@ -1594,7 +1594,7 @@ export class NetworkView {
         if (this.riskRoomPending && this.physicsSettled && !this.is3d && !this.grabbed) this.startRiskGlide();
         this.stepUntangleGlide();
         // Round 92: whatever moved them (the web relaxing, a glide, a resize),
-        // two faces never sit on each other: one small push a frame until
+        // two faces never sit on each other: one round of pushes a frame until
         // they are ROOM_GAP face widths apart. Not while a finger holds one.
         if (!this.is3d && !this.grabbed && !this.paused) keepApart(this.layoutObjs(), FACE_SCALE * this.personScale * ROOM_GAP, 1);
 
