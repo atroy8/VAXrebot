@@ -64,7 +64,13 @@ for (const name of (process.env.MEASURE_SIZES || 'se,max').split(',')) {
                 const p1 = v.screenPoint({ x: a.pos.x + faceWorld / 2, y: a.pos.y, z: a.pos.z });
                 const face = 2 * Math.abs(p1.x - p0.x);
                 let gap = Infinity;
-                for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) gap = Math.min(gap, Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) - face);
+                let worst = null;
+                for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+                    const g = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) - face;
+                    if (g < gap) { gap = g; worst = [objs[i], objs[j]]; }
+                }
+                const wd = worst ? Math.hypot(worst[0].pos.x - worst[1].pos.x, worst[0].pos.y - worst[1].pos.y) / faceWorld : 0;
+                const why = worst ? { wd: +wd.toFixed(2), z: [+(worst[0].pos.z || 0).toFixed(2), +(worst[1].pos.z || 0).toFixed(2)], glide: [!!worst[0].glideTo, !!worst[1].glideTo], pin: [!!worst[0].pinned, !!worst[1].pinned], st: [worst[0].node.state, worst[1].node.state], alpha: +(v.alpha || 0).toFixed(3), fill: v._roomFill, is3d: v.is3d, settled: v.physicsSettled } : null;
                 const index = new Map(objs.map((o, i) => [o, i]));
                 const lens = [];
                 for (const [x, y] of v.layoutPairs()) {
@@ -76,7 +82,7 @@ for (const name of (process.env.MEASURE_SIZES || 'se,max').split(',')) {
                 const top = rect.top + rect.height * v.topReserve(), bottom = rect.bottom - rect.height * v.bottomReserve();
                 const coverW = (Math.max(...xs) - Math.min(...xs) + face) / rect.width;
                 const coverH = (Math.max(...ys) - Math.min(...ys) + face) / (bottom - top);
-                return { n: objs.length, w: Math.round(rect.width), h: Math.round(rect.height), face: Math.round(face), gapPx: Math.round(gap), linkPx: Math.round(lens[0] ?? 0), linkMedPx: Math.round(lens[Math.floor(lens.length / 2)] ?? 0), coverW: +coverW.toFixed(2), coverH: +coverH.toFixed(2) };
+                return { n: objs.length, w: Math.round(rect.width), h: Math.round(rect.height), face: Math.round(face), gapPx: Math.round(gap), linkPx: Math.round(lens[0] ?? 0), linkMedPx: Math.round(lens[Math.floor(lens.length / 2)] ?? 0), coverW: +coverW.toFixed(2), coverH: +coverH.toFixed(2), why };
             });
             console.log(JSON.stringify({ size: name, id, ...m }));
         } catch (e) {
