@@ -1593,6 +1593,10 @@ export class NetworkView {
         // still and no finger is on it.
         if (this.riskRoomPending && this.physicsSettled && !this.is3d && !this.grabbed) this.startRiskGlide();
         this.stepUntangleGlide();
+        // Round 92: whatever moved them (the web relaxing, a glide, a resize),
+        // two faces never sit on each other: one small push a frame until
+        // they are ROOM_GAP face widths apart. Not while a finger holds one.
+        if (!this.is3d && !this.grabbed && !this.paused) keepApart(this.layoutObjs(), FACE_SCALE * this.personScale * ROOM_GAP, 1);
 
         // How far each face sprite floats off the sphere surface toward the
         // camera, so faces stay readable and occlude correctly.
