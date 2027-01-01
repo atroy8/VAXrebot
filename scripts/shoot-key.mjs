@@ -41,7 +41,21 @@ for (const name of (process.env.SHOOT_SIZES || 'se,max').split(',')) {
             await g(() => document.querySelector('#welcome-screen').__globe.leaveTitle?.());
             await shot('start');
             for (const si of [0, 1, 2]) { await page.evaluate((i) => document.querySelector('#welcome-screen').__globe.flyToSystem(i), si); await shot(`system-${si}`); }
-            for (const pi of (process.env.SHOOT_PLANETS || '0,3,5,6').split(',').map(Number)) { await page.evaluate((i) => document.querySelector('#welcome-screen').__globe.flyToPlanet(i), pi); await shot(`planet-${pi}`); }
+            for (const pi of (process.env.SHOOT_PLANETS || '0,3,5,6').split(',').map(Number)) {
+                await page.evaluate((i) => document.querySelector('#welcome-screen').__globe.flyToPlanet(i), pi);
+                await shot(`planet-${pi}`);
+                const perf = await page.evaluate(() => new Promise((done) => {
+                    let n = 0; const t0 = performance.now();
+                    const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else done(n / ((performance.now() - t0) / 1000)); };
+                    requestAnimationFrame(f);
+                }).then((fps) => {
+                    const g = document.querySelector('#welcome-screen').__globe;
+                    let verts = 0, inst = 0;
+                    for (const p of g.planets) p.orbitGroup.traverse((o) => { if (o.isMesh && o.geometry?.attributes?.position) { const c = o.geometry.attributes.position.count; verts += o.isInstancedMesh ? c * o.count : c; if (o.isInstancedMesh) inst++; } });
+                    return { fps: Math.round(fps), verts, inst };
+                }));
+                console.log(JSON.stringify({ size: name, perf: `planet-${pi}`, ...perf }));
+            }
             await page.evaluate(() => document.querySelector('#welcome-screen').__globe.flyToGalaxy()); await shot('galaxy');
         } catch (err) { console.log(JSON.stringify({ size: name, home: 'error', error: String(err).slice(0, 300) })); }
     }
