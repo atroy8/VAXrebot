@@ -1,0 +1,32 @@
+# Temporary: pictures of the game at phone size (scripts/shoot-key.mjs).
+name: Galactic pictures
+on:
+  push:
+    branches: [claude/go-keyshot, claude/go-toony-shots]
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npx vite build --base=./
+      - name: Shoot
+        run: |
+          (npx vite preview --port 4320 --strictPort > /dev/null 2>&1 &)
+          sleep 4
+          SHOOT_OUT=shots SHOOT_LEVELS="$(cat .shoot-levels 2>/dev/null || echo mizuho-1,mizuho-7,kaminari-10,yukimi-7,hotaru-3)" SHOOT_KEY="$(cat .shoot-key 2>/dev/null || echo 1)" node scripts/shoot-key.mjs | tee shots/log.txt
+      - name: Save the pictures to a branch
+        if: always()
+        run: |
+          D="probe-shots/$(git rev-parse --short HEAD)"
+          mkdir -p "$D" && cp shots/* "$D"/ || true
+          git config user.name "probe"; git config user.email "probe@users.noreply.github.com"
+          git fetch -q origin claude/go-shots && git checkout -q -B shots origin/claude/go-shots || git checkout -q --orphan shots
+          git rm -rq --cached . > /dev/null 2>&1 || true
+          git add -f "$D" && git commit -qm "Pictures [skip ci]" && git push -q origin HEAD:claude/go-shots --force
