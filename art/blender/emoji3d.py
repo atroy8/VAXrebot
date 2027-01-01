@@ -29,9 +29,15 @@ LINE = 0.048  # ink thickness: bolder than the first samples, to read at play si
 # one hard shadow step, a small hard highlight, bolder ink, bigger eyes and a
 # dark outline round the head and anything that sticks out of it.
 TOON = os.environ.get('TOON', '') == '1'
+# Round 93, take 2: TOY=1 renders glossy plastic toy faces to sit with the
+# toy planets (Adam's mock-up page): the soft 3D look of build 9 with more
+# clearcoat, bolder ink and bigger eyes, and no outline.
+TOY = os.environ.get('TOY', '') == '1'
 if TOON:
     LINE = 0.062
-EYE_BIG = 1.22 if TOON else 1.0
+elif TOY:
+    LINE = 0.056
+EYE_BIG = 1.22 if TOON else 1.16 if TOY else 1.0
 OUTLINE = 0.055
 LIGHT = Vector((-0.55, -0.62, 0.56)).normalized()
 VIEW = Vector((0, -1, 0))
@@ -152,6 +158,9 @@ def add_outlines(sc):
 def mat(name, color, rough=0.35, sss=0.0, coat=0.0, emit=None, emit_strength=1.0):
     if TOON:
         return toon_mat(name, color, flat=bool(emit), gloss=coat > 0.2 or rough < 0.3)
+    if TOY and not emit:
+        coat = max(coat, 0.7)
+        rough = min(rough, 0.38)
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']
@@ -235,7 +244,7 @@ def build(sc, p, state, frame):
     def eye_open(x, big=1.0, look=0.0):
         big *= EYE_BIG
         sphere(surf(x + look, EY, 0.02), (0.14 * big, 0.06, 0.18 * big), INK)
-        sphere(surf(x + look - 0.045 * big, EY + 0.075 * big, 0.08), (0.05 * big * (1.3 if TOON else 1), 0.02, 0.055 * big * (1.3 if TOON else 1)), WHITE)
+        sphere(surf(x + look - 0.045 * big, EY + 0.075 * big, 0.08), (0.05 * big * (1.3 if TOON or TOY else 1), 0.02, 0.055 * big * (1.3 if TOON or TOY else 1)), WHITE)
 
     def eye_arc(x, up=True, w=0.15):
         s = 1 if up else -1

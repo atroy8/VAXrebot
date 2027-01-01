@@ -126,8 +126,8 @@ async function paint(id, pi) {
     };
     const q = (v) => Math.round(v * 1000) / 1000;
     const onGround = (d, a) => [q(d.x), q(d.y), q(d.z), q(1 + a.hill * HILL_HEIGHT)];
-    const peaks = pick(w.peaks, (a) => a.land > 0.95 && a.closest > 0.2 && a.hill > 0.3).map(([d, a]) => [...onGround(d, a), q(0.03 + rand() * 0.025)]);
-    const trees = pick(w.trees, (a) => a.land > 0.9 && a.closest > 0.1 && a.hill < 0.4).map(([d, a]) => [...onGround(d, a), q(0.011 + rand() * 0.008)]);
+    const peaks = pick(w.peaks, (a) => a.land > 0.95 && a.closest > 0.2 && a.hill > 0.3).map(([d, a]) => [...onGround(d, a), q(0.035 + rand() * 0.03)]);
+    const trees = pick(Math.round(w.trees * 1.6), (a, d) => a.land > 0.9 && a.closest > 0.1 && a.hill < 0.4 && fbm(d.x * 5 + w.seed, d.y * 5, d.z * 5 - 7, 3) > 0.47, 40000).map(([d, a]) => [...onGround(d, a), q(0.015 + rand() * 0.011)]);
     const clouds = [];
     for (let c = 0; c < w.clouds; c++) {
         const z = rand() * 1.5 - 0.75, th = rand() * Math.PI * 2;

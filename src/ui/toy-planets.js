@@ -115,7 +115,7 @@ export function toyProps(tw, { lowDetail = false } = {}) {
     }
     const clouds = new THREE.Group();
     clouds.name = 'toy-clouds';
-    scatter(clouds, new THREE.SphereGeometry(1, lowDetail ? 10 : 16, lowDetail ? 8 : 12), plastic(w.cloud, { roughness: 0.6, clearcoat: 0.2 }), props.clouds, (o, d, it) => {
+    scatter(clouds, new THREE.SphereGeometry(1, lowDetail ? 8 : 11, lowDetail ? 6 : 8), plastic(w.cloud, { roughness: 0.6, clearcoat: 0.2 }), props.clouds, (o, d, it) => {
         const s = it[4];
         o.position.copy(d).multiplyScalar(it[3]);
         o.quaternion.setFromUnitVectors(UP, d);
@@ -126,7 +126,7 @@ export function toyProps(tw, { lowDetail = false } = {}) {
 
 // The globe itself. The picture and the raised land arrive a moment later;
 // until then it shows as a plain ball in the colour of the sea.
-export function toyGlobe(tw, { anisotropy = 4, segments = 160 } = {}) {
+export function toyGlobe(tw, { anisotropy = 4, segments = 144 } = {}) {
     const geo = new THREE.SphereGeometry(1, segments, Math.round(segments * 0.7));
     const mat = new THREE.MeshPhysicalMaterial({ color: tw.world.sea, roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.4 });
     const mesh = new THREE.Mesh(geo, mat);

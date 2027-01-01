@@ -411,7 +411,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         // page), else the cloisonne enamel ball.
         const toy = toyWorld(def.def.id);
         const globe = toy
-            ? toyGlobe(toy, { anisotropy: maxAniso, segments: def.radius > 0.6 ? 160 : 128 })
+            ? toyGlobe(toy, { anisotropy: maxAniso, segments: def.radius > 0.6 ? 144 : 112 })
             : new THREE.Mesh(
                   new THREE.SphereGeometry(GLOBE_RADIUS, 128, 96),
                   new THREE.MeshPhysicalMaterial({
@@ -434,7 +434,9 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
                 scaled.add(moons);
             }
         }
-        const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS * 1.16, 48, 32), atmosphereMaterial(pal.glow));
+        // Round 93: a toy world gets a thin haze in its own shallow-sea colour.
+        const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS * (toy ? 1.1 : 1.16), 48, 32), atmosphereMaterial(toy ? toy.world.shallow : pal.glow));
+        if (toy) atmosphere.material.uniforms.intensity.value = 0.75;
         scaled.add(atmosphere);
 
         // Big invisible ball so planets are easy to tap: at least 0.5 world
@@ -579,7 +581,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
     function partGeometry(part) {
         let g;
         // Round 93: soft toy edges on every box (Adam's mock-up page).
-        if (part.shape === 'box') g = Math.min(...part.size) > 0.006 ? roundedBox(...part.size) : new THREE.BoxGeometry(...part.size);
+        if (part.shape === 'box') g = Math.min(...part.size) > 0.006 ? roundedBox(...part.size, undefined, Math.min(...part.size) < 0.03 ? 2 : 3) : new THREE.BoxGeometry(...part.size);
         else if (part.shape === 'roof' && part.straight) {
             g = new THREE.CylinderGeometry(part.top * Math.SQRT2, part.bottom * Math.SQRT2, part.h, 4, 1, false, Math.PI / 4);
             if (part.zScale && part.zScale !== 1) g.scale(1, 1, part.zScale);
@@ -629,7 +631,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
     const BUILDING_STONE = 0x8d8778;
     const BUILDING_DARK = hexNum(THEME.ai900);
     const shadowGeo = new THREE.CircleGeometry(0.15, 32);
-    const shadowMat = new THREE.MeshBasicMaterial({ color: hexNum(THEME.ai900), transparent: true, opacity: 0.5, depthWrite: false });
+    const shadowMat = new THREE.MeshBasicMaterial({ color: hexNum(THEME.ai900), transparent: true, opacity: 0.28, depthWrite: false });
 
     function markerColor(m) {
         if (!m.unlocked) return LOCKED_COLOR;
