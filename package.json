@@ -17,7 +17,8 @@
     "build:ios": "vite build --base=./ && cap sync ios",
     "icons": "node scripts/make-app-icons.mjs",
     "art:emoji": "node scripts/make-emoji-faces.mjs art/blender/renders",
-    "store:screenshots": "node scripts/store-screenshots.mjs"
+    "store:screenshots": "node scripts/store-screenshots.mjs",
+    "art:planets": "node scripts/make-planet-art.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.2",

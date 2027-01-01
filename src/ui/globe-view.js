@@ -33,6 +33,7 @@ import { orbitAngle, orbitPosition, systemCamera, galaxyCamera, planetStatus, sy
 import { planetPalette, starPalette, comboFor, hexToRgb } from '../config/planet-palettes.js';
 import { takeChestRequest, chestDestination } from './pending-chest.js';
 import { THEME, CONFETTI, hexNum } from '../config/theme.js';
+import { toonPlanetUrls, toonGradient, loadPlanetTexture, CLOUD_LIFT, CLOUD_SPIN, OUTLINE_GROW, OUTLINE_COLOR } from './toon-planets.js';
 import { cloisonnePlan, paintCloisonne, sharpScale, TEXTURE_W, TEXTURE_H } from './cloisonne.js';
 import { buildingParts, buildingFor, buildingColors, standingUp, buildingExtent, labelLift, roofSurface, beamLift } from './buildings.js';
 import { domeProfile } from './civ-buildings.js';
@@ -399,16 +400,38 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         scaled.add(world);
         const textureSpec = { combo: comboFor(def.def), seed: seedOf(def.def.id), index: pi };
         // 128 x 96 keeps the rim round when the planet fills the screen.
+        // Round 93: a toony world painted in Blender where there is one
+        // (src/ui/toon-planets.js), else the cloisonne enamel ball.
+        const toonUrls = toonPlanetUrls(def.def.id);
+        const toonMap = toonUrls && loadPlanetTexture(toonUrls.surface, maxAniso);
+        const toon = toonMap ? toonUrls : null;
         const globe = new THREE.Mesh(
             new THREE.SphereGeometry(GLOBE_RADIUS, 128, 96),
-            new THREE.MeshPhysicalMaterial({
-                map: makeWorldTexture(textureSpec, { anisotropy: maxAniso }),
-                roughness: 0.42,
-                clearcoat: 1,
-                clearcoatRoughness: 0.18,
-            })
+            toon
+                ? new THREE.MeshToonMaterial({ map: toonMap, gradientMap: toonGradient() })
+                : new THREE.MeshPhysicalMaterial({
+                      map: makeWorldTexture(textureSpec, { anisotropy: maxAniso }),
+                      roughness: 0.42,
+                      clearcoat: 1,
+                      clearcoatRoughness: 0.18,
+                  })
         );
         world.add(globe);
+        let clouds = null;
+        if (toon) {
+            // A dark rim round the ball, drawn from the inside of a slightly
+            // bigger ball, the usual cartoon outline trick.
+            const rimLine = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS * OUTLINE_GROW, 64, 48), new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide }));
+            scaled.add(rimLine);
+            const cloudMap = toon.clouds && loadPlanetTexture(toon.clouds, maxAniso);
+            if (cloudMap) {
+                clouds = new THREE.Mesh(
+                    new THREE.SphereGeometry(GLOBE_RADIUS * CLOUD_LIFT, 96, 64),
+                    new THREE.MeshToonMaterial({ map: cloudMap, gradientMap: toonGradient(), transparent: true, alphaTest: 0.4, depthWrite: false })
+                );
+                world.add(clouds);
+            }
+        }
         const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS * 1.16, 48, 32), atmosphereMaterial(pal.glow));
         scaled.add(atmosphere);
 
@@ -451,6 +474,8 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
             scaled,
             world,
             globe,
+            toon: !!toon,
+            clouds,
             textureSpec,
             atmosphere,
             hit,
@@ -1052,6 +1077,8 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         }
         if (want < 0 || !planets[want]) return;
         const p = planets[want];
+        // A Blender world is already painted sharp enough (round 93).
+        if (p.toon) return;
         const mat = p.globe.material;
         sharp = { index: want, base: mat.map };
         mat.map = makeWorldTexture(p.textureSpec, { scale: SHARP_SCALE, anisotropy: maxAniso });
@@ -1518,6 +1545,12 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
 
         const nextPlanet = planetOfLevelIndex(state.nextIndex);
         for (const p of planets) {
+            // Round 93: clouds drift; they clear away from the planet you
+            // fly down to, so they never cover its road and level buttons.
+            if (p.clouds) {
+                if (!reduceMotion) p.clouds.rotation.y += dt * CLOUD_SPIN;
+                p.clouds.visible = !((state.mode === 'planet') && state.planet === p.index);
+            }
             if (p.spin.dur > 0) {
                 const k = Math.min(1, (now - p.spin.start) / p.spin.dur);
                 const e = ease(k);

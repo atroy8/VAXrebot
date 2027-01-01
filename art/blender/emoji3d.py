@@ -24,6 +24,19 @@ FRAMES = {
 }
 WHO = sys.argv[3:] or PERSONALITIES
 LINE = 0.048  # ink thickness: bolder than the first samples, to read at play size
+# Round 93 (Adam, January 1, 2027: "have the smiley faces be 3d rendered in a
+# toony style"). TOON=1 renders the same faces as a cartoon: flat colour with
+# one hard shadow step, a small hard highlight, bolder ink, bigger eyes and a
+# dark outline round the head and anything that sticks out of it.
+TOON = os.environ.get('TOON', '') == '1'
+if TOON:
+    LINE = 0.062
+EYE_BIG = 1.22 if TOON else 1.0
+OUTLINE = 0.055
+LIGHT = Vector((-0.55, -0.62, 0.56)).normalized()
+VIEW = Vector((0, -1, 0))
+# Where the hard highlight sits: up and to the left, clear of the eyes.
+HALF = Vector((-0.56, -0.55, 0.62)).normalized()
 
 
 def srgb(h):
@@ -47,7 +60,98 @@ def setup():
     return sc
 
 
+def toon_mat(name, color, flat=False, gloss=True):
+    # Lit by shader maths, not lamps: N.L through a hard step for the shadow,
+    # N.H through a harder one for the highlight, all emitted, so the colours
+    # come out exactly as picked.
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    em = nt.nodes.new('ShaderNodeEmission')
+    nt.links.new(em.outputs[0], out.inputs[0])
+    if flat:
+        em.inputs['Color'].default_value = (*color, 1)
+        return m
+    geo = nt.nodes.new('ShaderNodeNewGeometry')
+    dl = nt.nodes.new('ShaderNodeVectorMath'); dl.operation = 'DOT_PRODUCT'
+    dl.inputs[1].default_value = LIGHT
+    nt.links.new(geo.outputs['Normal'], dl.inputs[0])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.interpolation = 'CONSTANT'
+    e = ramp.color_ramp.elements
+    e[0].position = 0.0; e[0].color = (0.78, 0.66, 0.70, 1)
+    e[1].position = 0.44; e[1].color = (1, 1, 1, 1)
+    # map dot (-1..1) to 0..1
+    mr = nt.nodes.new('ShaderNodeMapRange')
+    mr.inputs['From Min'].default_value = -1; mr.inputs['From Max'].default_value = 1
+    nt.links.new(dl.outputs['Value'], mr.inputs['Value'])
+    nt.links.new(mr.outputs['Result'], ramp.inputs['Fac'])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 1.0
+    mix.inputs[6].default_value = (*color, 1)
+    nt.links.new(ramp.outputs['Color'], mix.inputs[7])
+    last = mix.outputs[2]
+    if gloss:
+        dh = nt.nodes.new('ShaderNodeVectorMath'); dh.operation = 'DOT_PRODUCT'
+        dh.inputs[1].default_value = HALF
+        nt.links.new(geo.outputs['Normal'], dh.inputs[0])
+        spec = nt.nodes.new('ShaderNodeMath'); spec.operation = 'GREATER_THAN'
+        spec.inputs[1].default_value = 0.986
+        nt.links.new(dh.outputs['Value'], spec.inputs[0])
+        sm = nt.nodes.new('ShaderNodeMix'); sm.data_type = 'RGBA'
+        sm.inputs[7].default_value = (1, 1, 1, 1)
+        amt = nt.nodes.new('ShaderNodeMath'); amt.operation = 'MULTIPLY'; amt.inputs[1].default_value = 0.85
+        nt.links.new(spec.outputs[0], amt.inputs[0])
+        nt.links.new(amt.outputs[0], sm.inputs['Factor'])
+        nt.links.new(last, sm.inputs[6])
+        last = sm.outputs[2]
+    nt.links.new(last, em.inputs['Color'])
+    return m
+
+
+_OUTLINE_MAT = None
+def outline_mat():
+    # The outline hull: black where its inside faces the camera, see-through
+    # where its outside does, so only a rim shows past the silhouette.
+    global _OUTLINE_MAT
+    if _OUTLINE_MAT and _OUTLINE_MAT.name in bpy.data.materials:
+        return _OUTLINE_MAT
+    m = bpy.data.materials.new('outline'); m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    geo = nt.nodes.new('ShaderNodeNewGeometry')
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.09, 0.05, 0.035, 1)
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(geo.outputs['Backfacing'], mix.inputs[0])
+    nt.links.new(em.outputs[0], mix.inputs[1])
+    nt.links.new(tr.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs[0])
+    _OUTLINE_MAT = m
+    return m
+
+
+def add_outlines(sc):
+    for o in list(sc.collection.objects):
+        if o.type != 'MESH' or max(o.dimensions) < 0.3 or any(s.material and s.material.name.startswith('blush') for s in o.material_slots):
+            continue
+        d = o.copy(); d.data = o.data.copy(); sc.collection.objects.link(d)
+        d.data.materials.clear(); d.data.materials.append(outline_mat())
+        bm = bmesh.new(); bm.from_mesh(d.data)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        bm.to_mesh(d.data); bm.free()
+        disp = d.modifiers.new('grow', 'DISPLACE'); disp.mid_level = 0; disp.strength = -OUTLINE
+        # Displace runs after the smoothing, so the hull stays round.
+
+
 def mat(name, color, rough=0.35, sss=0.0, coat=0.0, emit=None, emit_strength=1.0):
+    if TOON:
+        return toon_mat(name, color, flat=bool(emit), gloss=coat > 0.2 or rough < 0.3)
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']
@@ -129,8 +233,9 @@ def build(sc, p, state, frame):
 
     # ---- eyes ---------------------------------------------------------------
     def eye_open(x, big=1.0, look=0.0):
+        big *= EYE_BIG
         sphere(surf(x + look, EY, 0.02), (0.14 * big, 0.06, 0.18 * big), INK)
-        sphere(surf(x + look - 0.045 * big, EY + 0.075 * big, 0.08), (0.05 * big, 0.02, 0.055 * big), WHITE)
+        sphere(surf(x + look - 0.045 * big, EY + 0.075 * big, 0.08), (0.05 * big * (1.3 if TOON else 1), 0.02, 0.055 * big * (1.3 if TOON else 1)), WHITE)
 
     def eye_arc(x, up=True, w=0.15):
         s = 1 if up else -1
@@ -330,6 +435,9 @@ def build(sc, p, state, frame):
     cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; cam.ortho_scale = 2.62
     co = link(bpy.data.objects.new('cam', cam)); co.location = (0, -6, 0.17); co.rotation_euler = (math.radians(90), 0, 0)
     sc.camera = co
+    if TOON:
+        cam.ortho_scale = 2.62 * 1.04
+        add_outlines(sc)
 
 
 sc = setup()
