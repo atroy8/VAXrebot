@@ -18,6 +18,7 @@ jobs:
       - run: npx vite build --base=./
       - name: Shoot
         run: |
+          mkdir -p shots
           (npx vite preview --port 4320 --strictPort > /dev/null 2>&1 &)
           sleep 4
           SHOOT_OUT=shots SHOOT_LEVELS="$(cat .shoot-levels 2>/dev/null || echo mizuho-1,mizuho-7,kaminari-10,yukimi-7,hotaru-3)" SHOOT_KEY="$(cat .shoot-key 2>/dev/null || echo 1)" node scripts/shoot-key.mjs | tee shots/log.txt
