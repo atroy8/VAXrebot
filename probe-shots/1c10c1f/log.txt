@@ -1,0 +1,40 @@
+{"size":"se","home":"start"}
+{"size":"se","home":"system-0"}
+{"size":"se","home":"system-1"}
+{"size":"se","home":"system-2"}
+{"size":"se","home":"planet-0"}
+{"size":"se","perf":"planet-0","fps":3,"verts":684235,"inst":33}
+{"size":"se","home":"planet-2"}
+{"size":"se","perf":"planet-2","fps":2,"verts":684235,"inst":33}
+{"size":"se","home":"planet-3"}
+{"size":"se","perf":"planet-3","fps":2,"verts":684235,"inst":33}
+{"size":"se","home":"planet-4"}
+{"size":"se","perf":"planet-4","fps":3,"verts":684235,"inst":33}
+{"size":"se","home":"planet-5"}
+{"size":"se","perf":"planet-5","fps":2,"verts":684235,"inst":33}
+{"size":"se","home":"planet-6"}
+{"size":"se","perf":"planet-6","fps":2,"verts":684235,"inst":33}
+{"size":"se","home":"galaxy"}
+{"size":"se","id":"mizuho-4","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost"}
+{"size":"se","id":"kumoji-5","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost"}
+{"size":"se","id":"hotaru-3","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Super-spreader | Frail, can be lost"}
+{"size":"max","home":"start"}
+{"size":"max","home":"system-0"}
+{"size":"max","home":"system-1"}
+{"size":"max","home":"system-2"}
+{"size":"max","home":"planet-0"}
+{"size":"max","perf":"planet-0","fps":2,"verts":684235,"inst":33}
+{"size":"max","home":"planet-2"}
+{"size":"max","perf":"planet-2","fps":2,"verts":684235,"inst":33}
+{"size":"max","home":"planet-3"}
+{"size":"max","perf":"planet-3","fps":1,"verts":684235,"inst":33}
+{"size":"max","home":"planet-4"}
+{"size":"max","perf":"planet-4","fps":3,"verts":684235,"inst":33}
+{"size":"max","home":"planet-5"}
+{"size":"max","perf":"planet-5","fps":1,"verts":684235,"inst":33}
+{"size":"max","home":"planet-6"}
+{"size":"max","perf":"planet-6","fps":1,"verts":684235,"inst":33}
+{"size":"max","home":"galaxy"}
+{"size":"max","id":"mizuho-4","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost"}
+{"size":"max","id":"kumoji-5","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Frail, can be lost"}
+{"size":"max","id":"hotaru-3","key":"Healthy | Sick, red ring pulses | Vaccinated | Lost | Super-spreader | Frail, can be lost"}
