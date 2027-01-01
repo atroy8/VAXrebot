@@ -143,7 +143,7 @@ describe('the new buildings (item 29 b)', () => {
         // The Mughal tomb has an onion dome; Persia's domes are round.
         expect(buildingParts('mughal-tomb').some((p) => p.shape === 'dome' && p.onion)).toBe(true);
         expect(buildingParts('dome-hall').some((p) => p.shape === 'dome' && !p.onion)).toBe(true);
-        expect(globe).toContain('new THREE.LatheGeometry(pts, 12)');
+        expect(globe).toContain('new THREE.LatheGeometry(pts, 20)');
     });
 
     it('cones, oblong roofs and turned parts reach the globe', () => {

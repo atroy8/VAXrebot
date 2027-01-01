@@ -33,7 +33,7 @@ import { orbitAngle, orbitPosition, systemCamera, galaxyCamera, planetStatus, sy
 import { planetPalette, starPalette, comboFor, hexToRgb } from '../config/planet-palettes.js';
 import { takeChestRequest, chestDestination } from './pending-chest.js';
 import { THEME, CONFETTI, hexNum } from '../config/theme.js';
-import { toonPlanetUrls, toonGradient, loadPlanetTexture, CLOUD_LIFT, CLOUD_SPIN, OUTLINE_GROW, OUTLINE_COLOR } from './toon-planets.js';
+import { toyWorld, toyGlobe, toyProps, toyMoons, placeMoons, studioEnvironment, roundedBox } from './toy-planets.js';
 import { cloisonnePlan, paintCloisonne, sharpScale, TEXTURE_W, TEXTURE_H } from './cloisonne.js';
 import { buildingParts, buildingFor, buildingColors, standingUp, buildingExtent, labelLift, roofSurface, beamLift } from './buildings.js';
 import { domeProfile } from './civ-buildings.js';
@@ -302,6 +302,13 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
     camera.up.set(0, 0, -1); // screen up is world -z (looking straight down)
     camera.position.set(0, 30, 0);
 
+    // Round 93: soft studio reflections for the toy plastic (Adam's mock-up).
+    try {
+        scene.environment = studioEnvironment(renderer);
+        scene.environmentIntensity = 0.5;
+    } catch {
+        // No real WebGL (a test page): plain lights only.
+    }
     scene.add(new THREE.HemisphereLight(0xfff6e0, hexNum(THEME.ai700), 1.25));
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
     keyLight.position.set(-3, 6, -2.5); // upper left of the screen
@@ -400,36 +407,31 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         scaled.add(world);
         const textureSpec = { combo: comboFor(def.def), seed: seedOf(def.def.id), index: pi };
         // 128 x 96 keeps the rim round when the planet fills the screen.
-        // Round 93: a toony world painted in Blender where there is one
-        // (src/ui/toon-planets.js), else the cloisonne enamel ball.
-        const toonUrls = toonPlanetUrls(def.def.id);
-        const toonMap = toonUrls && loadPlanetTexture(toonUrls.surface, maxAniso);
-        const toon = toonMap ? toonUrls : null;
-        const globe = new THREE.Mesh(
-            new THREE.SphereGeometry(GLOBE_RADIUS, 128, 96),
-            toon
-                ? new THREE.MeshToonMaterial({ map: toonMap, gradientMap: toonGradient() })
-                : new THREE.MeshPhysicalMaterial({
+        // Round 93: a toy world (src/ui/toy-planets.js, Adam's mock-up
+        // page), else the cloisonne enamel ball.
+        const toy = toyWorld(def.def.id);
+        const globe = toy
+            ? toyGlobe(toy, { anisotropy: maxAniso, segments: def.radius > 0.6 ? 160 : 128 })
+            : new THREE.Mesh(
+                  new THREE.SphereGeometry(GLOBE_RADIUS, 128, 96),
+                  new THREE.MeshPhysicalMaterial({
                       map: makeWorldTexture(textureSpec, { anisotropy: maxAniso }),
                       roughness: 0.42,
                       clearcoat: 1,
                       clearcoatRoughness: 0.18,
                   })
-        );
+              );
         world.add(globe);
         let clouds = null;
-        if (toon) {
-            // A dark rim round the ball, drawn from the inside of a slightly
-            // bigger ball, the usual cartoon outline trick.
-            const rimLine = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS * OUTLINE_GROW, 64, 48), new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide }));
-            scaled.add(rimLine);
-            const cloudMap = toon.clouds && loadPlanetTexture(toon.clouds, maxAniso);
-            if (cloudMap) {
-                clouds = new THREE.Mesh(
-                    new THREE.SphereGeometry(GLOBE_RADIUS * CLOUD_LIFT, 96, 64),
-                    new THREE.MeshToonMaterial({ map: cloudMap, gradientMap: toonGradient(), transparent: true, alphaTest: 0.4, depthWrite: false })
-                );
-                world.add(clouds);
+        let moons = null;
+        if (toy) {
+            const made = toyProps(toy);
+            world.add(made.group);
+            clouds = made.clouds;
+            world.add(clouds);
+            if (toy.world.moons) {
+                moons = toyMoons(toy.world.moons);
+                scaled.add(moons);
             }
         }
         const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS * 1.16, 48, 32), atmosphereMaterial(pal.glow));
@@ -474,8 +476,9 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
             scaled,
             world,
             globe,
-            toon: !!toon,
+            toy,
             clouds,
+            moons,
             textureSpec,
             atmosphere,
             hit,
@@ -575,14 +578,15 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
     const buildingGeoCache = new Map();
     function partGeometry(part) {
         let g;
-        if (part.shape === 'box') g = new THREE.BoxGeometry(...part.size);
+        // Round 93: soft toy edges on every box (Adam's mock-up page).
+        if (part.shape === 'box') g = Math.min(...part.size) > 0.006 ? roundedBox(...part.size) : new THREE.BoxGeometry(...part.size);
         else if (part.shape === 'roof' && part.straight) {
             g = new THREE.CylinderGeometry(part.top * Math.SQRT2, part.bottom * Math.SQRT2, part.h, 4, 1, false, Math.PI / 4);
             if (part.zScale && part.zScale !== 1) g.scale(1, 1, part.zScale);
         } else if (part.shape === 'dome') {
             // Round or onion domes (round 45), turned from a profile.
             const pts = domeProfile(part.onion).map(([x, y]) => new THREE.Vector2(Math.max(0.0001, x * part.r), -part.h / 2 + y * part.h));
-            g = new THREE.LatheGeometry(pts, 12);
+            g = new THREE.LatheGeometry(pts, 20);
         }
         else if (part.shape === 'roof') {
             // Curved roof with swept-up corners (round 23).
@@ -598,7 +602,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
             const pos = g.attributes.position;
             for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + beamLift(pos.getX(i), w, part.bend));
             g.computeVertexNormals();
-        } else g = new THREE.CylinderGeometry(part.rTop ?? part.r, part.r, part.h, part.rTop !== undefined ? 12 : 8);
+        } else g = new THREE.CylinderGeometry(part.rTop ?? part.r, part.r, part.h, part.rTop !== undefined ? 20 : 14);
         if (part.rot) {
             g.rotateX(part.rot[0]);
             g.rotateY(part.rot[1]);
@@ -654,11 +658,12 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         const body = new THREE.Group();
         const mats = {};
         for (const [role, geo] of Object.entries(buildingGeometries(building))) {
+            // Round 93: glossy toy plastic, like the mock-up page.
             const mat = role === 'roof'
-                ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide })
+                ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide })
                 : role === 'gold'
-                  ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.3 })
-                  : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: role === 'stone' ? 0.8 : 0.5 });
+                  ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.3, clearcoat: 0.6 })
+                  : new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: role === 'stone' ? 0.6 : 0.42, clearcoat: 0.6, clearcoatRoughness: 0.35 });
             mats[role] = mat;
             body.add(new THREE.Mesh(geo, mat));
         }
@@ -1078,7 +1083,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         if (want < 0 || !planets[want]) return;
         const p = planets[want];
         // A Blender world is already painted sharp enough (round 93).
-        if (p.toon) return;
+        if (p.toy) return;
         const mat = p.globe.material;
         sharp = { index: want, base: mat.map };
         mat.map = makeWorldTexture(p.textureSpec, { scale: SHARP_SCALE, anisotropy: maxAniso });
@@ -1547,8 +1552,9 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         for (const p of planets) {
             // Round 93: clouds drift; they clear away from the planet you
             // fly down to, so they never cover its road and level buttons.
+            if (p.moons) placeMoons(p.moons, reduceMotion ? 0 : t);
             if (p.clouds) {
-                if (!reduceMotion) p.clouds.rotation.y += dt * CLOUD_SPIN;
+                if (!reduceMotion) p.clouds.rotation.y += dt * 0.012;
                 p.clouds.visible = !((state.mode === 'planet') && state.planet === p.index);
             }
             if (p.spin.dur > 0) {
@@ -1779,7 +1785,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
     // colour role, never takes taps and never sits on a level or prize box.
     function sceneryPartGeometry(part) {
         if (part.shape === 'ball') {
-            const g = new THREE.SphereGeometry(part.r, 8, 6);
+            const g = new THREE.SphereGeometry(part.r, 14, 10);
             g.translate(...part.pos);
             return g;
         }
@@ -1791,7 +1797,9 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
             const local = p.levelIdx.indexOf(chest.afterLevelIndex);
             if (local >= 0) keepClear.push(chestStop(p.stops, local));
         }
-        const sites = scenerySites(p.stops, { keepClear, road: p.pathPoints, seed: 101 + p.index * 7919 });
+        // Round 93: on a toy world, villages stand only on land
+        // (scripts/make-toy-planets.mjs marks which ones).
+        const sites = scenerySites(p.stops, { keepClear, road: p.pathPoints, seed: 101 + p.index * 7919 }).filter((s, i) => !p.toy || p.toy.props.siteLand[i] !== 0);
         const byRole = {};
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
@@ -1839,7 +1847,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
             const geo = mergeGeometries(geos);
             geos.forEach((g) => g.dispose());
             if (!geo) continue;
-            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colors[role], roughness: role === 'stone' ? 0.8 : 0.55 }));
+            const mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: colors[role], roughness: role === 'stone' ? 0.6 : 0.42, clearcoat: 0.6, clearcoatRoughness: 0.35 }));
             mesh.raycast = () => {};
             group.add(mesh);
         }
