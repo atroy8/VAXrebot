@@ -21,7 +21,7 @@ jobs:
           mkdir -p shots
           (npx vite preview --port 4320 --strictPort > /dev/null 2>&1 &)
           sleep 4
-          SHOOT_OUT=shots SHOOT_LEVELS="$(cat .shoot-levels 2>/dev/null || echo mizuho-1,mizuho-7,kaminari-10,yukimi-7,hotaru-3)" SHOOT_KEY="$(cat .shoot-key 2>/dev/null || echo 1)" node scripts/shoot-key.mjs | tee shots/log.txt
+          SHOOT_OUT=shots SHOOT_LEVELS="$(cat .shoot-levels 2>/dev/null || echo mizuho-1,mizuho-7,kaminari-10,yukimi-7,hotaru-3)" SHOOT_KEY="$(cat .shoot-key 2>/dev/null || echo 1)" SHOOT_HOME="$(cat .shoot-home 2>/dev/null || echo 0)" node scripts/shoot-key.mjs | tee shots/log.txt
       - name: Save the pictures to a branch
         if: always()
         run: |

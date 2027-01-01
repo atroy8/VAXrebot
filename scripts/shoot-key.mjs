@@ -32,7 +32,20 @@ for (const name of (process.env.SHOOT_SIZES || 'se,max').split(',')) {
     }, { save, flags: SEEN_FLAGS });
     await page.goto(url);
     await page.waitForFunction(() => window.game && document.querySelector('.globe-home'), null, { timeout: 30000 });
-    for (const id of (process.env.SHOOT_LEVELS || 'mizuho-1').split(',')) {
+    if (process.env.SHOOT_HOME === '1') {
+        const shot = async (label) => { await page.waitForTimeout(2600); await page.screenshot({ path: `${out}/${name}-home-${label}.png` }); console.log(JSON.stringify({ size: name, home: label })); };
+        try {
+            await page.waitForTimeout(2500);
+            await page.screenshot({ path: `${out}/${name}-home-title.png` });
+            const g = (fn) => page.evaluate(fn);
+            await g(() => document.querySelector('#welcome-screen').__globe.leaveTitle?.());
+            await shot('start');
+            for (const si of [0, 1, 2]) { await page.evaluate((i) => document.querySelector('#welcome-screen').__globe.flyToSystem(i), si); await shot(`system-${si}`); }
+            for (const pi of (process.env.SHOOT_PLANETS || '0,3,5,6').split(',').map(Number)) { await page.evaluate((i) => document.querySelector('#welcome-screen').__globe.flyToPlanet(i), pi); await shot(`planet-${pi}`); }
+            await page.evaluate(() => document.querySelector('#welcome-screen').__globe.flyToGalaxy()); await shot('galaxy');
+        } catch (err) { console.log(JSON.stringify({ size: name, home: 'error', error: String(err).slice(0, 300) })); }
+    }
+    for (const id of (process.env.SHOOT_LEVELS || 'mizuho-1').split(',').filter(Boolean)) {
         try {
             await page.evaluate((lid) => window.game.selectLevel(lid), id);
             await page.waitForTimeout(1400);
