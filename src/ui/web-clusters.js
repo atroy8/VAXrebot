@@ -660,19 +660,20 @@ function stretchToRoom(objs, pad, want) {
     return k;
 }
 
-export function fillRoom(objs, { pad = 1.2, want = 1, face = 1.15, gap = ROOM_GAP, rounds = 40 } = {}) {
-    if (objs.length < 2) return { stretch: 1, pushed: 0 };
-    const stretch = stretchToRoom(objs, pad, want);
-    const min = face * gap;
+// Push apart any two people closer than `min` world units, centre to
+// centre. Returns how many pushes it took. Pinned people (held by a finger)
+// do not move; the other one moves twice as far.
+export function keepApart(objs, min, rounds = 40) {
     let pushed = 0;
     for (let round = 0; round < rounds; round++) {
         let moved = 0;
         for (let i = 0; i < objs.length; i++) {
             for (let j = i + 1; j < objs.length; j++) {
-                const a = objs[i].pos;
-                const b = objs[j].pos;
-                let dx = b.x - a.x;
-                let dy = b.y - a.y;
+                const a = objs[i];
+                const b = objs[j];
+                if (a.pinned && b.pinned) continue;
+                let dx = b.pos.x - a.pos.x;
+                let dy = b.pos.y - a.pos.y;
                 let d = Math.hypot(dx, dy);
                 if (d >= min) continue;
                 if (d < 1e-6) {
@@ -681,16 +682,28 @@ export function fillRoom(objs, { pad = 1.2, want = 1, face = 1.15, gap = ROOM_GA
                     d = Math.hypot(dx, dy);
                 }
                 const push = ((min - d) / d) * 0.5;
-                a.x -= dx * push;
-                a.y -= dy * push;
-                b.x += dx * push;
-                b.y += dy * push;
+                const ka = a.pinned ? 0 : b.pinned ? 2 : 1;
+                const kb = b.pinned ? 0 : a.pinned ? 2 : 1;
+                a.pos.x -= dx * push * ka;
+                a.pos.y -= dy * push * ka;
+                b.pos.x += dx * push * kb;
+                b.pos.y += dy * push * kb;
                 moved++;
             }
         }
         pushed += moved;
         if (!moved) break;
     }
-    if (pushed) stretchToRoom(objs, pad, want);
+    return pushed;
+}
+
+export function fillRoom(objs, { pad = 1.2, want = 1, face = 1.15, gap = ROOM_GAP, rounds = 40 } = {}) {
+    if (objs.length < 2) return { stretch: 1, pushed: 0 };
+    const stretch = stretchToRoom(objs, pad, want);
+    const pushed = keepApart(objs, face * gap, rounds);
+    if (pushed) {
+        stretchToRoom(objs, pad, want);
+        keepApart(objs, face * gap, rounds);
+    }
     return { stretch, pushed };
 }

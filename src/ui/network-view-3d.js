@@ -59,7 +59,7 @@ import { linkStyle, LINK_WIDTHS, RISK_BEADS, riskBeads } from './link-style.js';
 import { NODE_MARKS, nodeMarks, MASKED_LINE, maskedEnds, maskedLine } from './node-marks.js';
 import { SPREAD, spreadPlan, spreadEase, shownState } from './spread-anim.js';
 import { makeRiskRoom, riskLineNeed, ringOrder, riskKey, newRiskLine } from './risk-room.js';
-import { layoutClustered, spreadAspect, nextFitBias, FIT_TRIES, FIT_TOLERANCE, settleClustered, assignGroups, clusterForces, clusterParams, fillRoom } from './web-clusters.js';
+import { layoutClustered, spreadAspect, nextFitBias, FIT_TRIES, FIT_TOLERANCE, settleClustered, assignGroups, clusterForces, clusterParams, fillRoom, keepApart, ROOM_GAP } from './web-clusters.js';
 import {
     LAYOUT_3D,
     ORBIT,
@@ -1188,7 +1188,9 @@ export class NetworkView {
         const untangled = untangleLines(ghosts, pairs, this.layoutParams());
         // Round 65: red lines get their room in the same glide.
         const roomed = this.makeRiskRoom(ghosts, pairs, byObj);
-        if (!untangled && !roomed) return;
+        // Round 92: and nobody is pushed onto someone else.
+        const apart = keepApart(ghosts, FACE_SCALE * this.personScale * ROOM_GAP);
+        if (!untangled && !roomed && !apart) return;
         objs.forEach((o, i) => {
             if (Math.hypot(ghosts[i].pos.x - o.pos.x, ghosts[i].pos.y - o.pos.y) > 1e-3) o.glideTo = { x: ghosts[i].pos.x, y: ghosts[i].pos.y };
         });
@@ -1230,7 +1232,10 @@ export class NetworkView {
         const ghosts = objs.map((o) => ({ pos: { x: o.pos.x, y: o.pos.y, z: 0 }, vel: { x: 0, y: 0, z: 0 }, pinned: o.pinned }));
         const byObj = new Map(objs.map((o, i) => [o, ghosts[i]]));
         const pairs = this.layoutPairs().map(([a, b]) => [byObj.get(a), byObj.get(b)]);
-        if (!this.makeRiskRoom(ghosts, pairs, byObj)) return;
+        const roomed = this.makeRiskRoom(ghosts, pairs, byObj);
+        // Round 92: the person gliding clear keeps a gap to everyone else.
+        const apart = roomed ? keepApart(ghosts, FACE_SCALE * this.personScale * ROOM_GAP) : 0;
+        if (!roomed && !apart) return;
         objs.forEach((o, i) => {
             if (Math.hypot(ghosts[i].pos.x - o.pos.x, ghosts[i].pos.y - o.pos.y) > 1e-3) o.glideTo = { x: ghosts[i].pos.x, y: ghosts[i].pos.y };
         });
