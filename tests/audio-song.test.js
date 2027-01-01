@@ -69,9 +69,12 @@ describe('theme song data (round 14)', () => {
         const layersOf = (arr) => new Set(loopEvents(arr).map((e) => e.layer));
         const menu = layersOf('menu');
         const level = layersOf('level');
-        for (const l of ['kick', 'snare', 'arp']) {
+        expect(menu.has('arp')).toBe(false);
+        expect(level.has('arp')).toBe(true);
+        // Round 93: Adam asked for the drum to go, so no kick or snare anywhere.
+        for (const l of ['kick', 'snare']) {
             expect(menu.has(l)).toBe(false);
-            expect(level.has(l)).toBe(true);
+            expect(level.has(l)).toBe(false);
         }
         for (const l of menu) expect(level.has(l)).toBe(true);
         expect(loopEvents('level').length).toBeGreaterThan(loopEvents('menu').length * 1.5);

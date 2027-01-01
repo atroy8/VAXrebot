@@ -56,7 +56,8 @@ import { isBoxed } from './care-box-model.js';
 import { citizenFaceUrl, DEFAULT_CIV } from './citizen-faces.js';
 import { lookFor, lookFaceUrl } from './people.js';
 import { linkStyle, LINK_WIDTHS, RISK_BEADS, riskBeads } from './link-style.js';
-import { NODE_MARKS, nodeMarks, MASKED_LINE, maskedEnds, maskedLine } from './node-marks.js';
+import { NODE_MARKS, NODE_BADGES, nodeMarks, MASKED_LINE, maskedEnds, maskedLine } from './node-marks.js';
+import { drawMarkCanvas } from './mark-icon.js';
 import { SPREAD, spreadPlan, spreadEase, shownState } from './spread-anim.js';
 import { makeRiskRoom, riskLineNeed, ringOrder, riskKey, newRiskLine } from './risk-room.js';
 import { layoutClustered, spreadAspect, nextFitBias, FIT_TRIES, FIT_TOLERANCE, settleClustered, assignGroups, clusterForces, clusterParams, fillRoom, keepApart, ROOM_GAP } from './web-clusters.js';
@@ -220,64 +221,14 @@ const _beadS = new THREE.Vector3();
 const _beadQ = new THREE.Quaternion();
 
 // Puzzle badges (round 14): a vermilion crown for the super-spreader and a
-// gold star for the Envoy, drawn once on a canvas, plus a halo ring each.
+// gold star for the Envoy, plus a halo ring each. The drawings live in
+// node-marks.js and mark-icon.js, so the Key shows the very same pictures.
 function badgeTexture(draw) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
-    const g = c.getContext('2d');
-    // Round token with a white rim so it reads on any face colour.
-    g.beginPath();
-    g.arc(64, 64, 58, 0, Math.PI * 2);
-    g.fillStyle = '#ffffff';
-    g.fill();
-    g.beginPath();
-    g.arc(64, 64, 50, 0, Math.PI * 2);
-    g.fillStyle = draw.bg;
-    g.fill();
-    g.fillStyle = draw.fg;
-    g.beginPath();
-    draw.path(g);
-    g.fill();
-    const tex = new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(drawMarkCanvas(draw));
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
-const BADGES = {
-    superSpreader: {
-        bg: '#c8432f',
-        fg: '#fff3d6',
-        ring: 0xc8432f,
-        // A three-point crown.
-        path: (g) => {
-            g.moveTo(30, 84);
-            g.lineTo(26, 46);
-            g.lineTo(46, 62);
-            g.lineTo(64, 36);
-            g.lineTo(82, 62);
-            g.lineTo(102, 46);
-            g.lineTo(98, 84);
-            g.closePath();
-        },
-    },
-    envoy: {
-        bg: '#c9a227',
-        fg: '#ffffff',
-        ring: 0xddb94a,
-        // A five-point star.
-        path: (g) => {
-            for (let i = 0; i < 10; i++) {
-                const r = i % 2 === 0 ? 34 : 15;
-                const a = -Math.PI / 2 + (i * Math.PI) / 5;
-                const x = 64 + r * Math.cos(a);
-                const y = 66 + r * Math.sin(a);
-                if (i === 0) g.moveTo(x, y);
-                else g.lineTo(x, y);
-            }
-            g.closePath();
-        },
-    },
-};
+const BADGES = NODE_BADGES;
 let badgeMaterials = null;
 function getBadgeMaterials() {
     if (badgeMaterials) return badgeMaterials;

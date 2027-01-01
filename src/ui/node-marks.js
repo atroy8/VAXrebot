@@ -96,6 +96,44 @@ export const NODE_MARKS = Object.freeze({
     },
 });
 
+// Round 93: the two puzzle badges, moved here from network-view-3d.js so the
+// Key can draw them too.
+export const NODE_BADGES = Object.freeze({
+    superSpreader: {
+        bg: '#c8432f',
+        fg: '#fff3d6',
+        ring: 0xc8432f,
+        // A three-point crown.
+        path: (g) => {
+            g.moveTo(30, 84);
+            g.lineTo(26, 46);
+            g.lineTo(46, 62);
+            g.lineTo(64, 36);
+            g.lineTo(82, 62);
+            g.lineTo(102, 46);
+            g.lineTo(98, 84);
+            g.closePath();
+        },
+    },
+    envoy: {
+        bg: '#c9a227',
+        fg: '#ffffff',
+        ring: 0xddb94a,
+        // A five-point star.
+        path: (g) => {
+            for (let i = 0; i < 10; i++) {
+                const r = i % 2 === 0 ? 34 : 15;
+                const a = -Math.PI / 2 + (i * Math.PI) / 5;
+                const x = 64 + r * Math.cos(a);
+                const y = 66 + r * Math.sin(a);
+                if (i === 0) g.moveTo(x, y);
+                else g.lineTo(x, y);
+            }
+            g.closePath();
+        },
+    },
+});
+
 // States in which the frail mark still tells the player something.
 const FRAIL_SHOWN = ['healthy', 'infected', 'exposed'];
 

@@ -6,8 +6,8 @@
 // on a 16th note grid. Progression Am F C G | Am F G G (i VI III VII, the
 // classic hopeful space adventure lift). One song, two arrangements:
 //   menu  - calm: soft pad, slow bass, bell melody, a few airy hats
-//   level - driving: everything in menu plus an arpeggio, eighth note bass,
-//           kick, snare and busier hats; outbreak pressure (mood 0..1) adds
+//   level - driving: everything in menu plus an arpeggio, eighth note bass
+//           and busier hats (no drum since round 93); outbreak pressure (mood 0..1) adds
 //           sixteenth hats and opens the lead filter.
 
 export const STEPS_PER_BAR = 16;
@@ -49,7 +49,9 @@ export const LOOP_STEPS = SONG.bars * STEPS_PER_BAR;
 // gains when the screen changes.
 export const ARRANGEMENTS = Object.freeze({
     menu: Object.freeze({ pad: 1, bass: 0.7, melody: 0.8, arp: 0, kick: 0, snare: 0, hat: 0.5 }),
-    level: Object.freeze({ pad: 0.8, bass: 1, melody: 1, arp: 0.7, kick: 1, snare: 0.8, hat: 1 }),
+    // Round 93 (Adam, January 1, 2027: "The music could lose the drum"): no
+    // kick or snare in either arrangement. The soft hats keep the time.
+    level: Object.freeze({ pad: 0.8, bass: 1, melody: 1, arp: 0.7, kick: 0, snare: 0, hat: 1 }),
 });
 
 export const LAYERS = Object.freeze(['pad', 'bass', 'melody', 'arp', 'kick', 'snare', 'hat']);

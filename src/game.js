@@ -78,6 +78,7 @@ import {
     renderHeader,
     renderTools,
     renderLegend,
+    updateLegend,
     addLogEntry,
     showNotification,
     dismissToast,
@@ -533,6 +534,8 @@ export class EpidemicSimulator {
         // Round 87: a level left from the pause card leaves the view paused.
         this.view.setPaused?.(false);
         this.view.update(this.network.nodes, this.network.links, true);
+        // Round 93: the Key lists what this level can show on its people.
+        updateLegend({ nodes: this.network.nodes, toolIds: this.currentChips().filter((c) => c.state !== 'off' && !c.powerUp).map((c) => c.id) });
         this.updateUI();
         this.showScreen('game');
         this.refreshTravelPlan(); // travellers: tonight's moves, from the first morning

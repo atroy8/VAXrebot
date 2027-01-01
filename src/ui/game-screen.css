@@ -145,6 +145,13 @@
 /* Legend: a small Key pill that expands on tap. */
 .network-legend { display: none; }
 .network-legend.open { display: flex; bottom: 0; }
+/* Round 93: the Key is two rows, face colours then the marks on people. */
+.network-legend.open { flex-direction: column; align-items: center; gap: 6px; }
+.legend-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.legend-item--mark img { width: 20px; height: 20px; }
+.legend-item--sick img { box-shadow: 0 0 0 2px rgba(255, 77, 109, 0.75); animation: legend-sick 1.2s ease-in-out infinite; }
+@keyframes legend-sick { 50% { box-shadow: 0 0 0 4px rgba(255, 77, 109, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .legend-item--sick img { animation: none; } }
 .legend-toggle {
     position: absolute;
     top: 8px;

@@ -3,6 +3,10 @@
 // No game logic here; callers pass plain data.
 import { formatR, rTone, rExplainer, rScalePos } from './game-screen-model.js';
 import { spriteFor } from '../sprites.js';
+import { emojiFaceUrl } from './emoji-assets.js';
+import { NODE_MARKS, NODE_BADGES } from './node-marks.js';
+import { markIconUrl } from './mark-icon.js';
+import { legendEntries } from './legend-model.js';
 import { applyKeyState } from './key-toggle.js';
 import { toolChips, trayChips, shopCanBuy, lossReason, titleClass } from './game-screen-model.js';
 import { POWER_UPS } from '../economy.js';
@@ -391,27 +395,36 @@ export function renderGameOver({ outcome, stats, difficultyId, threatPips = null
     }
 }
 
-// Network legend: one badge per node state, using the same sprites as the
-// graph. Rendered once into the network panel; idempotent.
-const LEGEND_ITEMS = [
-    ['healthy', 'Healthy'],
-    ['infected', 'Infected'],
-    ['recovered', 'Recovered'],
-    ['vaccinated', 'Vaccinated'],
-    ['quarantined', 'Quarantined'],
-    ['dead', 'Deceased'],
-];
+// Network legend (the Key). Round 93: it explains what the web draws on the
+// people in this level: the face colours, then the crown, star and small
+// marks (src/ui/legend-model.js). Built once; updateLegend refills it for
+// each level.
+const legendFaceUrl = (state) => emojiFaceUrl('sunny', state, 'idle') || spriteFor(state);
+const legendMarkUrls = {};
+function legendMarkUrl(mark) {
+    if (!(mark.id in legendMarkUrls)) {
+        const def = mark.badge ? NODE_BADGES[mark.id] : NODE_MARKS[mark.id];
+        legendMarkUrls[mark.id] = def ? markIconUrl(def) : '';
+    }
+    return legendMarkUrls[mark.id];
+}
+const legendItem = (url, label, cls) =>
+    `<span class="legend-item${cls ? ' ' + cls : ''}"><img src="${url}" alt="" width="22" height="22"><span>${escapeLegend(label)}</span></span>`;
+const escapeLegend = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+export function legendMarkup(entries = legendEntries()) {
+    const faces = entries.faces.map((f) => legendItem(legendFaceUrl(f.id), f.label, f.id === 'infected' ? 'legend-item--sick' : '')).join('');
+    const marks = entries.marks.map((m) => legendItem(legendMarkUrl(m), m.label, 'legend-item--mark')).join('');
+    return `<div class="legend-row" aria-label="Face colours">${faces}</div>` + (marks ? `<div class="legend-row" aria-label="Marks on people">${marks}</div>` : '');
+}
 
 export function renderLegend() {
     const container = document.querySelector('.network-container');
     if (!container || container.querySelector('.network-legend')) return;
     const legend = document.createElement('div');
     legend.className = 'network-legend';
-    legend.setAttribute('aria-label', 'Node state legend');
-    legend.innerHTML = LEGEND_ITEMS.map(
-        ([state, label]) =>
-            `<span class="legend-item"><img src="${spriteFor(state)}" alt="${label}" width="24" height="24" loading="lazy"><span>${label}</span></span>`
-    ).join('');
+    legend.setAttribute('aria-label', 'Key to the faces and marks');
+    legend.innerHTML = legendMarkup();
     container.appendChild(legend);
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -426,6 +439,18 @@ export function renderLegend() {
         container.dispatchEvent(new CustomEvent('web:insets'));
     });
     container.appendChild(toggle);
+}
+
+// Round 93: fill the Key for this level's people and tools.
+export function updateLegend({ nodes = [], toolIds = [] } = {}) {
+    const container = document.querySelector('.network-container');
+    const legend = container && container.querySelector('.network-legend');
+    if (!legend) return;
+    legend.innerHTML = legendMarkup(legendEntries({ nodes, toolIds }));
+    if (legend.classList.contains('open')) {
+        applyKeyState({ toggle: container.querySelector('.legend-toggle'), legend, playArea: container.closest('.play-area'), open: true });
+        container.dispatchEvent(new CustomEvent('web:insets'));
+    }
 }
 
 // ---- R card (round 16) ------------------------------------------------------
