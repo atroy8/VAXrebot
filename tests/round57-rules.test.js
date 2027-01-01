@@ -400,7 +400,7 @@ describe('upgrades', () => {
     it('Early warning is gone: Rapid response opens Quarantine a day earlier', () => {
         expect(UPGRADE_IDS).not.toContain('earlyWarning');
         expect(UPGRADE_IDS).toContain('rapidResponse');
-        expect(UPGRADES.find((u) => u.id === 'rapidResponse').cost).toBe(200);
+        expect(UPGRADES.find((u) => u.id === 'rapidResponse').cost).toBe(70);
         const rules = rollLevelRules(LEVELS[0]);
         const day = (r) => r.difficulty.toolDays?.quarantine ?? 3;
         expect(day(rules)).toBe(3);

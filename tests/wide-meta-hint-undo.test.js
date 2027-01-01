@@ -89,14 +89,14 @@ describe('hint: one good move', () => {
         expect(hintPrice(0)).toBe(0);
         expect(hintPrice(1)).toBe(HINT_RULES.cost);
         expect(HINT_RULES.cost).toBeGreaterThan(0);
-        expect(HINT_RULES.cost).toBeLessThanOrEqual(25); // well under one win (75 to 125)
+        expect(HINT_RULES.cost).toBeLessThanOrEqual(10); // round 92: well under one star (10)
         expect(hintOffer({ used: 0, funding: 0 })).toEqual({ ok: true, price: 0 });
         expect(hintOffer({ used: 1, funding: 0 }).ok).toBe(false);
-        expect(hintOffer({ used: 1, funding: 0 }).reason).toMatch(/costs 15 gold/);
-        expect(hintOffer({ used: 1, funding: 15 })).toEqual({ ok: true, price: 15 });
+        expect(hintOffer({ used: 1, funding: 0 }).reason).toMatch(/costs 5 gold/);
+        expect(hintOffer({ used: 1, funding: 5 })).toEqual({ ok: true, price: 5 });
         expect(hintOffer({ used: 1, funding: 0, free: 2 }).ok).toBe(true); // Mentor on call
         expect(hintLabel(0)).toBe('Hint');
-        expect(hintLabel(1)).toBe('Hint 15');
+        expect(hintLabel(1)).toBe('Hint 5');
     });
 
     it('cloning a run never shares mutable parts with the live one', () => {

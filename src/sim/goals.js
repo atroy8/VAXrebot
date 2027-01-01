@@ -71,7 +71,7 @@ export const GOALS = Object.freeze({
 
 export const GOAL_IDS = Object.keys(GOALS);
 export const GOALS_PER_LEVEL = 3;
-export const GOAL_FUNDING = 10; // per goal, the first time it is completed
+export const GOAL_FUNDING = 5; // per goal, the first time it is completed (round 92: half a star)
 
 function hash(text) {
     let h = 0x811c9dc5;

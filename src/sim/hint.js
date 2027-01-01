@@ -127,7 +127,7 @@ export function hintLine(move) {
 
 // One free hint per level, then a small funding cost, so a hint helps
 // without playing the game for you.
-export const HINT_RULES = Object.freeze({ freePerLevel: 1, cost: 15 });
+export const HINT_RULES = Object.freeze({ freePerLevel: 1, cost: 5 });
 
 // Price of the next hint given how many were used this level.
 export function hintPrice(used, free = HINT_RULES.freePerLevel, cost = HINT_RULES.cost) {

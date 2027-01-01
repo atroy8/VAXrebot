@@ -151,17 +151,18 @@ describe('permanent upgrades', () => {
         const costs = UPGRADES.map((u) => u.cost);
         expect([...costs].sort((a, b) => a - b)).toEqual(costs);
         expect(new Set(costs).size).toBe(costs.length);
-        // A win banks about 126 funding (stars plus the care bonus).
+        // Round 92: a first win banks 10 gold per star, so 10 to 30.
         const typicalWin = mean(LEVELS.filter((l) => l.levelInPlanet % 3 === 0).map((l) => metaSummary(l, {}, 30, 2).meanFundingPerWin));
-        expect(typicalWin).toBeGreaterThan(100);
-        expect(typicalWin).toBeLessThan(160);
-        expect(costs[0] / typicalWin).toBeLessThanOrEqual(1.5); // the first one comes quickly
-        expect(costs.at(-1) / typicalWin).toBeLessThanOrEqual(4); // the last is a few wins, not a grind
+        expect(typicalWin).toBeGreaterThan(15);
+        expect(typicalWin).toBeLessThanOrEqual(30);
+        expect(costs[0] / typicalWin).toBeLessThanOrEqual(2.5); // the first one comes within a few levels
+        expect(costs.at(-1) / typicalWin).toBeLessThanOrEqual(8); // the last is a planet's worth, not a grind
+        expect(costs.reduce((a, c) => a + c, 0)).toBeLessThan(80 * 3 * 10 / 4); // all five for under a quarter of the campaign's gold
         for (const u of UPGRADES) expect(u.effect.length).toBeGreaterThan(10);
     }, 60000);
 
     it('buying spends funding once and refuses a second copy or an empty purse', () => {
-        const save = { ...freshSave(), funding: 130 };
+        const save = { ...freshSave(), funding: 50 };
         const bought = buyUpgrade(save, 'fieldTraining');
         expect(bought.ok).toBe(true);
         expect(bought.save.funding).toBe(10);
@@ -254,10 +255,10 @@ describe('permanent upgrades', () => {
     });
 
     it('the shop lists them under the power-ups, with a price or Owned', () => {
-        const html = upgradesMarkup({ funding: 150, owned: ['fieldTraining'] });
+        const html = upgradesMarkup({ funding: 50, owned: ['fieldTraining'] });
         expect(html).toContain('Owned');
-        expect(html).toMatch(/data-upgrade="mentor" (?!disabled)[^>]*>[^<]*<span class="shop-coin"[^>]*><\/span>150 gold/);
-        expect(html).toMatch(/data-upgrade="extraWard" disabled[^>]*>[^<]*<span class="shop-coin"[^>]*><\/span>400 gold/);
+        expect(html).toMatch(/data-upgrade="mentor" (?!disabled)[^>]*>[^<]*<span class="shop-coin"[^>]*><\/span>50 gold/);
+        expect(html).toMatch(/data-upgrade="extraWard" disabled[^>]*>[^<]*<span class="shop-coin"[^>]*><\/span>140 gold/);
         expect(html).not.toContain('data-upgrade="fieldTraining"');
         expect(read('src/game.js')).toContain('this.refreshMetaShop();');
         // Round 57: upgrades that act on the fresh state are applied where the deal is opened.

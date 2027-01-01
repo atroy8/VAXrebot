@@ -172,7 +172,7 @@ export function renderShop(el, { onPurchase } = {}) {
     }).join('');
     el.innerHTML = `
         <h3>Power-ups</h3>
-        <p class="shop-sub">Spend gold on extra charges. Every 10 points you score is 1 gold. Power-ups open on day 3 of a level. Unused charges carry over to the next level.</p>
+        <p class="shop-sub">Spend gold on extra charges. Each new star you earn is 10 gold, once. Power-ups open on day 3 of a level. Unused charges carry over to the next level.</p>
         <div class="shop-balance-row"><span class="shop-balance">${COIN}${funding} gold</span></div>
         ${cards}
         <div class="shop-msg" id="shop-msg" role="status"></div>

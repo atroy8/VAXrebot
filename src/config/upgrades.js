@@ -2,11 +2,10 @@
 // kept in the save (save.upgrades). Each is a small, clear edge, so owning
 // them feels like building a kit, not removing the puzzle.
 //
-// Prices against real earnings (node scripts/meta-report.mjs): the smart bot
-// banks about 126 funding per win (75 to 125 for stars plus the care bonus),
-// so the five cost about 1, 1.2, 1.6, 2.4 and 3.2 wins: 1,170 in all, a
-// little over 9 wins of the 80 levels, with power-ups (40 to 120 a charge)
-// competing for the same funding.
+// Prices (round 92): gold is 10 per new star, once, so a first win pays 10
+// to 30 and all 80 levels at 3 stars pay 2,400. The five cost 40, 50, 70,
+// 100 and 140 (400 in all, about 14 three-star first wins), with power-ups
+// (15 to 40 a charge) competing for the same gold.
 //
 // Effects are pure modifiers on the rolled rules (applyUpgradeRules) or on
 // the fresh game state (applyUpgradeState); the sim is unchanged, and the
@@ -19,14 +18,14 @@
 import { DEFAULT_TOOL_DAYS } from './toolkits.js';
 
 export const UPGRADES = Object.freeze([
-    { id: 'fieldTraining', name: 'Field training', icon: '✂️', cost: 120, effect: '+1 Sever on day 1 of every level.' },
-    { id: 'mentor', name: 'Mentor on call', icon: '💡', cost: 150, effect: '2 free hints per level instead of 1.' },
+    { id: 'fieldTraining', name: 'Field training', icon: '✂️', cost: 40, effect: '+1 Sever on day 1 of every level.' },
+    { id: 'mentor', name: 'Mentor on call', icon: '💡', cost: 50, effect: '2 free hints per level instead of 1.' },
     // Round 57: replaces Early warning (who is most likely to fall ill next),
     // which means nothing now that every red line is a certainty. Saves that
     // own earlyWarning are migrated to this (src/save.js).
-    { id: 'rapidResponse', name: 'Rapid response', icon: '🚑', cost: 200, effect: 'Quarantine opens on day 2 instead of day 3.' },
-    { id: 'coldChain', name: 'Cold chain', icon: '🧊', cost: 300, effect: 'Vaccinate opens one day earlier on levels where it is delayed.' },
-    { id: 'extraWard', name: 'Extra ward', icon: '🏥', cost: 400, effect: 'Room for one more patient: the case cap is 1 higher.' },
+    { id: 'rapidResponse', name: 'Rapid response', icon: '🚑', cost: 70, effect: 'Quarantine opens on day 2 instead of day 3.' },
+    { id: 'coldChain', name: 'Cold chain', icon: '🧊', cost: 100, effect: 'Vaccinate opens one day earlier on levels where it is delayed.' },
+    { id: 'extraWard', name: 'Extra ward', icon: '🏥', cost: 140, effect: 'Room for one more patient: the case cap is 1 higher.' },
 ]);
 
 export const UPGRADE_IDS = UPGRADES.map((u) => u.id);

@@ -10,7 +10,7 @@ import { createStorage, loadSave, writeSave, resetSave } from './save.js';
 import { createMonetization } from './monetization/monetization.js';
 import { createWebAdProvider } from './monetization/ad-provider-web.js';
 import { pickAdProvider, createNoAdProvider } from './monetization/ad-provider-admob.js';
-import { careBonus, newlyUnlockedChests } from './rewards.js';
+import { newlyUnlockedChests } from './rewards.js';
 import { playResultsTally } from './ui/results-tally.js';
 import { starProgress } from './ui/star-meter.js';
 import { CHESTS } from './config/chests.js';
@@ -22,11 +22,11 @@ import { createHaptics } from './ui/haptics.js';
 import {
     isLevelUnlocked,
     calculateStars,
-    fundingAward,
-    goldAward,
-    calculateScore,
-    POINTS_PER_GOLD,
     livesSavedForRun,
+    levelRecord,
+    starGold,
+    STAR_GOLD,
+    DAILY_GOLD,
     recordCompletion,
     speedParDays,
 } from './progress.js';
@@ -1043,11 +1043,17 @@ export class EpidemicSimulator {
         // Points-to-stars scoring needs the run length and the level target.
         stats.daysUsed = this.gameState.day;
         const stars = calculateStars(outcome, stats, this.currentLevel);
-        // A Daily practice replay pays nothing (only the first attempt counts).
-        const fundingEarned = this.daily?.practice ? 0 : goldAward(outcome, stats, this.currentLevel);
+        // Round 92: gold is paid for new stars only (starGold), once each, and
+        // the Daily pays DAILY_GOLD for the day's first win. A Daily practice
+        // replay pays nothing (only the first attempt counts).
+        const prevStars = this.currentLevel && !this.daily ? levelRecord(this.save, this.currentLevel.id).stars || 0 : 0;
+        const won = outcome === 'contained';
+        const fundingEarned = this.daily ? (this.daily.practice || !won ? 0 : DAILY_GOLD) : won ? starGold(prevStars, stars) : 0;
+        const newStars = won && !this.daily ? Math.max(0, stars - prevStars) : 0;
         const livesSaved = livesSavedForRun(outcome, stats);
-        // Care bonus for the people looked after (wins only), paid on top.
-        const bonus = this.daily?.practice ? { lines: [], total: 0 } : careBonus(outcome, stats, this.currentLevel);
+        // The care lines (treated, cured, kept safe) still show in the tally,
+        // but they no longer pay gold.
+        const bonus = { lines: [], total: 0 };
         let chests = [];
         this.saveBeforeResults = this.save;
         if (this.currentLevel && !this.daily) {
@@ -1081,8 +1087,8 @@ export class EpidemicSimulator {
                 bonus,
                 stars,
                 baseFunding: fundingEarned,
-                // Round 55: points turn into gold at a fixed rate.
-                awardLabel: `${Math.round(calculateScore(outcome, stats, this.currentLevel))} points, ${POINTS_PER_GOLD} points = 1 gold`,
+                // Round 92: each new star pays STAR_GOLD, once.
+                awardLabel: this.daily ? `Daily puzzle, ${DAILY_GOLD} gold for the day's first win` : newStars > 0 ? `${newStars} new star${newStars === 1 ? '' : 's'}, ${STAR_GOLD} gold each` : 'No new stars this time',
                 chests,
                 meter: starProgress(outcome, stats, this.currentLevel),
                 sound: (kind, i = 0) => this.playTallySound(kind, i),

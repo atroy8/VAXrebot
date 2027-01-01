@@ -60,11 +60,11 @@ describe('power-up catalog', () => {
         expect(isPowerUp('blitz')).toBe(true);
         expect(isPowerUp('pay')).toBe(true);
         expect(isPowerUp('vaccinate')).toBe(false);
-        expect(POWER_UPS.pay.cost).toBe(120);
+        expect(POWER_UPS.pay.cost).toBe(40); // round 92: gold is 10 per new star
         expect(POWER_UPS.pay.cost).toBeGreaterThan(POWER_UPS.eureka.cost);
         expect(POWER_UPS.eureka.cost).toBeGreaterThan(POWER_UPS.blitz.cost);
-        // More than one solid win's funding (75 to 125 per win).
-        expect(POWER_UPS.pay.cost).toBeGreaterThan(100);
+        // Round 92: more than one 3-star first win (30 gold).
+        expect(POWER_UPS.pay.cost).toBeGreaterThan(30);
     });
 });
 

@@ -171,7 +171,7 @@ describe('shop sheet without emoji (round 66)', () => {
         const html = upgradesMarkup({ funding: 160, owned: ['coldChain'] });
         expect(html).not.toMatch(EMOJI);
         expect(html).toContain(COIN);
-        expect(html).toContain('aria-label="Buy Mentor on call for 150 gold"');
+        expect(html).toContain('aria-label="Buy Mentor on call for 50 gold"');
         expect(read('src/ui/meta.css')).toMatch(/\.upgrade-buy \{[^}]*min-height: 48px;/s);
     });
 });

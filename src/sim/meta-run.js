@@ -12,8 +12,7 @@ import { tools } from '../config/tools.js';
 import { buildRun, mulberry32, BOTS } from './balance.js';
 import { canUseTool } from './engine.js';
 import { applyNodeTool, severLink, advanceDay, caseCapFor } from './actions.js';
-import { calculateStars, goldAward } from '../progress.js';
-import { careBonus } from '../rewards.js';
+import { calculateStars, starGold } from '../progress.js';
 import { planDay } from './hint.js';
 import { toolUseTotals } from './run-stats.js';
 
@@ -51,7 +50,8 @@ export function playMetaRun(level, { bot = 'smart', seed = 1, meta = null, modif
         caseCap: caseCapFor(run.state, run.scenario),
         stars,
         day: run.state.day,
-        funding: goldAward(result, stats, level) + careBonus(result, stats, level).total,
+        // Round 92: a first clear pays 10 gold per star (starGold).
+        funding: result === 'contained' ? starGold(0, stars) : 0,
     };
 }
 

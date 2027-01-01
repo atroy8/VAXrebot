@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { POINTS_PER_GOLD, goldForScore, goldAward, calculateScore, recordCompletion } from '../src/progress.js';
+import { POINTS_PER_GOLD, goldForScore, goldAward, calculateScore, recordCompletion, starGold, STAR_GOLD } from '../src/progress.js';
 import { POWER_UP_FIRST_DAY, powerUpsOpen, powerUpLockedLine } from '../src/config/power-up-rules.js';
 import { POWER_UPS, usePowerUp, setEconomyStorage } from '../src/economy.js';
 import { createMemoryBackend, freshSave as defaultSave, writeSave } from '../src/save.js';
@@ -31,11 +31,14 @@ describe('points turn into gold (round 55)', () => {
         expect(goldAward('overwhelmed', win(), 'mizuho-1')).toBe(0);
     });
 
-    it('the save banks exactly that gold, and one good win buys a power-up', () => {
+    it('round 92: the save banks 10 gold per new star, and one first win buys the cheapest power-up', () => {
         const save = recordCompletion(defaultSave(), 'mizuho-1', 'contained', win());
-        const gold = goldAward('contained', win(), 'mizuho-1');
-        expect(save.funding).toBe(gold);
-        expect(gold).toBeGreaterThanOrEqual(Math.min(...Object.values(POWER_UPS).map((p) => p.cost)));
+        const stars = save.levels['mizuho-1'].stars;
+        expect(save.funding).toBe(starGold(0, stars));
+        expect(starGold(0, 3)).toBe(3 * STAR_GOLD);
+        expect(starGold(3, 3)).toBe(0);
+        expect(starGold(1, 3)).toBe(2 * STAR_GOLD);
+        expect(starGold(0, 1)).toBeGreaterThanOrEqual(Math.min(...Object.values(POWER_UPS).map((p) => p.cost)) - STAR_GOLD);
     });
 
     it('players read gold, not funding', () => {
@@ -46,8 +49,8 @@ describe('points turn into gold (round 55)', () => {
             const words = s.replace(/\$\{[^}]*\}/g, ''); // template variables are not words
             expect(words, s).not.toMatch(/\bfunding\b|\bfunds\b/);
         }
-        expect(read('../src/ui/shop.js')).toContain('Every 10 points you score is 1 gold');
-        expect(read('../src/game.js')).toContain('points = 1 gold');
+        expect(read('../src/ui/shop.js')).toContain('Each new star you earn is 10 gold, once.');
+        expect(read('../src/game.js')).toContain('gold each');
     });
 });
 

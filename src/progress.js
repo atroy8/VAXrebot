@@ -167,6 +167,18 @@ export function goldAward(outcome, stats, level) {
     return goldForScore(calculateScore(outcome, stats, level));
 }
 
+// Round 92 (Adam, January 1, 2027: "currently you get too many"): gold comes
+// from stars, and each star pays once. A level's first win pays STAR_GOLD for
+// every star earned; coming back later pays only for stars that are new. A
+// replay that earns no new star pays nothing, so gold can't be farmed. The
+// Daily puzzle pays DAILY_GOLD for the day's first win.
+export const STAR_GOLD = 10;
+export const DAILY_GOLD = 20;
+
+export function starGold(prevStars, stars) {
+    return Math.max(0, (Number(stars) || 0) - (Number(prevStars) || 0)) * STAR_GOLD;
+}
+
 // The old star based award (75, 100, 125). No longer paid; kept so old
 // reports and tests that quote it still read.
 export function fundingAward(stars) {
@@ -191,7 +203,7 @@ export function recordCompletion(save, levelId, outcome, stats) {
     const next = {
         ...save, // newer save fields (settings, upgrades, goals, daily) pass through
         version: save.version,
-        funding: save.funding + goldAward(outcome, stats, levelId),
+        funding: save.funding + (outcome === 'contained' ? starGold(prev.stars, stars) : 0),
         livesSaved: save.livesSaved + livesSavedForRun(outcome, stats),
         levels: { ...save.levels },
         powerups: { ...(save.powerups || {}) },

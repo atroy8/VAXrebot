@@ -6,13 +6,13 @@
 // POWER-UPS (consumable charges, bought with funding or granted by chests)
 // -----------------------------------------------------------------------
 // id       name            cost (funding)   effect
-// eureka   Eureka!         100 (priciest)   Cure every infected person to recovered, instantly.
-// pay      Stay Home Pay   120 (priciest)   Send the 3 best-connected sick people home for 2 days.
-// blitz    Vax Blitz        40              Vaccinate the 5 most-connected healthy people.
+// eureka   Eureka!          30              Cure every infected person to recovered, instantly.
+// pay      Stay Home Pay    40 (priciest)   Send the 3 best-connected sick people home for 2 days.
+// blitz    Vax Blitz        15              Vaccinate the 5 most-connected healthy people.
 //
-// Cost rationale: a contained win earns 75/100/125 funding (see
-// src/progress.js fundingAward), so one solid win buys a Eureka! or a
-// couple of smaller charges.
+// Cost rationale (round 92): gold comes from stars, 10 gold per new star
+// (src/progress.js starGold), so a 3-star first win pays 30: about one
+// Eureka!, or two Vax Blitzes. Replays pay only for new stars.
 // Round 14 (Adam): Stay Home Pay was overpowered. It isolated every sick
 // person at once, which stopped all spread, so the round fast-forwarded to
 // a win the moment it was used. Now it costs 120 (about one and a half
@@ -79,7 +79,7 @@ export const POWER_UPS = {
         id: 'eureka',
         name: 'Eureka!',
         emoji: '💡',
-        cost: 100,
+        cost: 30,
         color: '#FFB03A',
         tagline: 'The breakthrough moment',
         effect: 'Cure every infected person at once. They recover immediately.',
@@ -88,7 +88,7 @@ export const POWER_UPS = {
         id: 'pay',
         name: 'Stay Home Pay',
         emoji: '🏠',
-        cost: 120,
+        cost: 40,
         color: '#FF6FB5',
         tagline: 'Paid sick leave',
         effect: 'Pay the 3 busiest sick people to stay home for 2 days. They cannot spread it while home, then they come back if still sick.',
@@ -97,7 +97,7 @@ export const POWER_UPS = {
         id: 'blitz',
         name: 'Vax Blitz',
         emoji: '⚡',
-        cost: 40,
+        cost: 15,
         color: '#2EC4B6',
         tagline: 'Superspreader shutdown',
         effect: 'Vaccinate the 5 most connected healthy people before the virus reaches them.',

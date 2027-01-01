@@ -284,8 +284,8 @@ describe('recordCompletion', () => {
         // stats (a web that was not dealt), so the win is 1 star.
         const save = recordCompletion(freshSave(), 'mizuho-1', 'contained', winStats({ totalDead: 2 }));
         expect(save.levels['mizuho-1']).toEqual({ stars: 1, completed: true, bestDeaths: 2 });
-        // Round 55: 10 points = 1 gold, so a score of 1070 pays 107.
-        expect(save.funding).toBe(107);
+        // Round 92: 10 gold per new star, so a 1-star first win pays 10.
+        expect(save.funding).toBe(10);
         expect(save.livesSaved).toBe(98);
     });
 
@@ -300,12 +300,11 @@ describe('recordCompletion', () => {
         );
         expect(save.levels['mizuho-1'].stars).toBe(2);
         expect(save.levels['mizuho-1'].bestDeaths).toBe(1);
-        // Funding and lives accumulate across both runs.
-        // Round 55: gold follows each run's score (goldAward), not its stars.
-        const first = goldAward('contained', winStats({ totalDead: 10 }), 'mizuho-1');
-        const second = goldAward('contained', winStats({ totalDead: 1, totalRecovered: 40, daysUsed: parDaysFor(levelById('mizuho-1')) }), 'mizuho-1');
-        expect(save.funding).toBe(first + second);
-        expect(second).toBeGreaterThan(first);
+        // Round 92: gold pays once per star: 10 for the first star, then 10
+        // more for the one new star the replay earned.
+        expect(save.funding).toBe(20);
+        const again = recordCompletion(save, 'mizuho-1', 'contained', winStats({ totalDead: 1, totalInfected: 10, par: { cases: 10, deaths: 0, days: 6 } }));
+        expect(again.funding).toBe(20); // no new star, no gold
         expect(save.livesSaved).toBe(90 + 99);
     });
 
