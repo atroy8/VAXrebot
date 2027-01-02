@@ -41,7 +41,9 @@ export function fitHeight({ fovDeg, aspect, halfW, halfH, margin = 1.08, reserve
 
 // Camera for one system: straight above the sun, shifted so the system sits
 // in the space between the HUD and the Play button.
-export function systemCamera({ fovDeg, aspect, layout = SYSTEM_LAYOUTS[0], reserveTop = 0.16, reserveBottom = 0.12 }) {
+// Round 93: the top reserve keeps planets and their name labels below the
+// Daily button (about 29% of a small iPhone's height, src/ui/meta.css).
+export function systemCamera({ fovDeg, aspect, layout = SYSTEM_LAYOUTS[0], reserveTop = 0.26, reserveBottom = 0.12 }) {
     const halfW = layout.extent;
     const halfH = layout.extent;
     const distance = fitHeight({ fovDeg, aspect, halfW, halfH, reserveTop, reserveBottom });
@@ -53,7 +55,7 @@ export function systemCamera({ fovDeg, aspect, layout = SYSTEM_LAYOUTS[0], reser
 }
 
 // Camera that shows the whole galaxy: every system and its orbits.
-export function galaxyCamera({ fovDeg, aspect, layouts = SYSTEM_LAYOUTS, reserveTop = 0.24, reserveBottom = 0.12 }) {
+export function galaxyCamera({ fovDeg, aspect, layouts = SYSTEM_LAYOUTS, reserveTop = 0.36, reserveBottom = 0.12 }) {
     let minX = Infinity;
     let maxX = -Infinity;
     let minZ = Infinity;

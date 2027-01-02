@@ -1712,18 +1712,31 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
 
     // HTML labels: system names in the galaxy view, planet names in a
     // system view, level numbers and prize boxes on the planet you flew to.
-    function placeLabel(el, world, extraUp = 0) {
+    // Round 93: a planet's name that would land under the Daily button goes
+    // below the planet instead (avoid, in canvas px: { bottom, left, right }).
+    function placeLabel(el, world, extraUp = 0, avoid = null) {
         tmpV.copy(world).project(camera);
         const vw = renderer.domElement.clientWidth;
         const vh = renderer.domElement.clientHeight;
         const x = (tmpV.x * 0.5 + 0.5) * vw;
-        const y = (-tmpV.y * 0.5 + 0.5) * vh - extraUp;
+        let y = (-tmpV.y * 0.5 + 0.5) * vh - extraUp;
         if (tmpV.z > 1 || x < 0 || x > vw || y < 0 || y > vh) return false;
         el.style.display = 'flex';
         if (!el.dataset.w) el.dataset.w = el.offsetWidth ? String(el.offsetWidth) : '';
-        const cx = clampLabelX(x, Number(el.dataset.w) || 40, vw);
-        el.style.transform = `translate(-50%, -125%) translate(${cx}px, ${y}px)`;
+        const w = Number(el.dataset.w) || 40;
+        const cx = clampLabelX(x, w, vw);
+        const h = el.offsetHeight || 40;
+        const under = avoid && y - h * 1.25 < avoid.bottom && cx + w / 2 > avoid.left && cx - w / 2 < avoid.right;
+        if (under) y += 2 * extraUp;
+        el.style.transform = under ? `translate(-50%, 25%) translate(${cx}px, ${y}px)` : `translate(-50%, -125%) translate(${cx}px, ${y}px)`;
         return true;
+    }
+    function dailyZone() {
+        const b = document.getElementById('daily-btn');
+        if (!b || !b.offsetParent) return null;
+        const r = b.getBoundingClientRect();
+        const c = renderer.domElement.getBoundingClientRect();
+        return { bottom: r.bottom - c.top + 4, left: r.left - c.left - 4, right: r.right - c.left + 4 };
     }
 
     function pxPerUnitAt(point) {
@@ -1737,6 +1750,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
         const flying = flight.dur > 0;
         const galaxyView = state.mode === 'galaxy' && !flying;
         const systemView = state.mode === 'system' && !flying;
+        const daily = systemView ? dailyZone() : null;
         for (const s of systems) {
             if (!galaxyView) {
                 s.label.style.display = 'none';
@@ -1755,7 +1769,7 @@ export function initGlobeView(mountEl, { onPlayLevel, resume = null, onContextGo
             }
             p.orbitGroup.getWorldPosition(tmpC);
             const rPx = p.radius * pxPerUnitAt(tmpC);
-            if (!placeLabel(p.label, tmpC, rPx * 0.9)) p.label.style.display = 'none';
+            if (!placeLabel(p.label, tmpC, rPx * 0.9, daily)) p.label.style.display = 'none';
         }
         const centre = state.mode === 'planet' ? planetCentre(state.planet, new THREE.Vector3()) : null;
         const toCam = centre ? camera.position.clone().sub(centre).normalize() : null;
